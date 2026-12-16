@@ -1,0 +1,12 @@
+# Local build products
+/build/
+*.elf
+*.hex
+*.eep
+*.o
+*.obj
+*.exe
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db
