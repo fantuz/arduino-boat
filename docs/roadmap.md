@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [v0.2.0](https://github.com/fantuz/arduino-boat/tree/v0.2.0) | Published baseline | [Software timing results](../tests/README.md), original wiring sheets, simulator, capture and three Arduino examples |
 | v0.3 | Legacy compatibility, awaiting the original box | Identified board, private recovery record and comparison with the actual receiving sketch or instrument |
-| [v0.4](v0.4.md) | Five priority designs and executable host models | Fault tests on a spare board, calibration results and independent decoding on an isolated CAN backbone |
+| [v0.4](windbridge04.md) | Mega 2560 implementation on the development branch, host-tested and compiled | Fault tests on a spare board, calibration results and independent decoding on an isolated CAN backbone |
 | v1.0 | Installation candidate | Repeatable bench and onboard results for the selected sensors, adapters and receiving instrument |
 
 Work on v0.4 can proceed while the earlier box is missing. Use a separate development board for new firmware. Keep the old unit available as a reference.

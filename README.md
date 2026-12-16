@@ -1,16 +1,28 @@
 # Arduino boat wind sensors
 
+## v0.4 development branch
+
+Both bridges are available in this tree. [Download this branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.4.zip) and install it once as the BoatWind Arduino library. Select a sketch under **File → Examples → BoatWind**. Avoid installing two copies of the same library. [The v0.2.0 tag](https://github.com/fantuz/arduino-boat/tree/v0.2.0) remains the exact release snapshot.
+
+| Sketch | Purpose |
+| --- | --- |
+| [WindBridge04](examples/WindBridge04/WindBridge04.ino) | Mega 2560 development build. USB-only demo by default. [Configuration and bench guide](docs/windbridge04.md) |
+| [WindBridge](examples/WindBridge/WindBridge.ino) | Unchanged v0.2 Mega 2560 bridge. Digital sensors and TX2 by default |
+| [DigitalWind](examples/DigitalWind/DigitalWind.ino) and [AnalogWind](examples/AnalogWind/AnalogWind.ino) | Original Mega and Uno sensor commissioning tools |
+
+WindBridge04 adds circular averaging, plausibility checks, a hardware watchdog, persistent calibration and an optional [MCP2515 NMEA 2000 gateway](docs/gateway-build.md). The watchdog, EEPROM, CAN and external 0183 transmitter require explicit setup. Hardware qualification remains open. Use a spare Mega and [preserve the original box](docs/firmware-recovery.md).
+
+**Why keep both?** The feature branch keeps unfinished work off `main`. The separate folders keep both sketches selectable after a future merge. Both use the same acquisition and 0183 code in [src](src). [v0.4-only modules](examples/WindBridge04/src) live inside their sketch, following the [Arduino sketch layout](https://docs.arduino.cc/arduino-cli/sketch-specification/). The library metadata remains at the last released version until a release is prepared.
+
+## v0.2.0 baseline
+
 **v0.2.0** adds [WindBridge](examples/WindBridge/WindBridge.ino) for the **Mega 2560**. It combines two wind sensors into one apparent-wind NMEA 0183 sentence, or listens to an existing instrument. Start with USB and a disconnected bench. The firmware has passed simulations and AVR builds. Sensor timing, electrical interfaces and the actual receiver still need a hardware check.
 
 [NAVMAN and Arduino integration](docs/integration.md) · [Simulator and capture](tools/README.md) · [Timing results and tests](tests/README.md) · [Four related projects](docs/reference-projects.md)
 
-## Recovery and planned work
+[Roadmap](docs/roadmap.md) · [v0.4 design and reference models](docs/v0.4.md) · [Watchdog and settings](docs/watchdog-eeprom.md)
 
-The [v0.2.0 release](https://github.com/fantuz/arduino-boat/tree/v0.2.0) stays frozen. Before powering or uploading to an older box, follow the [firmware preservation guide](docs/firmware-recovery.md). Use a spare board for development.
-
-The [roadmap](docs/roadmap.md) separates legacy compatibility from the [v0.4 design and offline checks](docs/v0.4.md). The proposed features are circular wind averaging, sensor plausibility checks, [hardware watchdog and EEPROM settings](docs/watchdog-eeprom.md), and an [NMEA 2000 gateway](docs/nmea2000.md). These are design models. The Arduino examples below still run v0.2.0.
-
-## Try WindBridge
+## Try WindBridge v0.2
 
 1. In Arduino IDE install the [release ZIP](https://github.com/fantuz/arduino-boat/archive/refs/tags/v0.2.0.zip) with **Sketch → Include Library → Add .ZIP Library**. Open **File → Examples → BoatWind → WindBridge** and select Arduino Mega 2560.
 2. For a USB-only trial, change `#define BOAT_SOURCE Digital` to `#define BOAT_SOURCE Demo` in [BridgeConfig.h](examples/WindBridge/BridgeConfig.h). Upload and watch the 115200 baud console. The angle crosses 0° and a simulated outage exercises stale-data suppression.

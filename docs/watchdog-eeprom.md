@@ -1,6 +1,6 @@
 # Watchdog and saved settings for v0.4
 
-**Design only.** Use an identified spare Mega 2560 with an ATmega2560, a verified boot path and an explicitly assigned EEPROM range. The [v0.4 plan](v0.4.md) makes no assumption about the older box. Follow [firmware preservation](firmware-recovery.md) for that board. Leave its EEPROM, bootloader and fuses untouched.
+**Opt-in development features.** See the [service commands and build settings](windbridge04.md). Use an identified spare Mega 2560 with an ATmega2560, a verified boot path and an explicitly assigned EEPROM range. The [v0.4 plan](v0.4.md) makes no assumption about the older box. Follow [firmware preservation](firmware-recovery.md) for that board. Leave its EEPROM, bootloader and fuses untouched.
 
 ## Qualify the reset path first
 
