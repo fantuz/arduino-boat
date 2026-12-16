@@ -10,3 +10,8 @@
 __pycache__/
 .DS_Store
 Thumbs.db
+
+# Local vessel captures can include position data
+/captures/
+*.bin
+*.nmea

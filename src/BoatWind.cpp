@@ -1,22 +1,12 @@
 #include "BoatWind.h"
 #include "WindPort.h"
+#include "WindProtocol.h"
 #include <string.h>
 
 namespace BoatWind {
 
 void begin(Adapter adapter) {
   Port::begin(adapter);
-}
-
-static uint16_t crc16(const uint8_t *bytes, uint8_t length) {
-  uint16_t crc = 0xffff;
-  while (length--) {
-    crc ^= *bytes++;
-    for (uint8_t bit = 0; bit < 8; ++bit) {
-      crc = (crc >> 1) ^ ((crc & 1) ? 0xa001 : 0);
-    }
-  }
-  return crc;
 }
 
 // Only FC03 (one holding register) and the one FC16 setup write are used.
@@ -59,7 +49,7 @@ static const char *exchange(uint8_t *request, uint8_t length, uint16_t &raw) {
   return nullptr;
 }
 
-static Reading readRegister(uint8_t id, uint16_t maximum) {
+static Reading readRegister(uint8_t id) {
   uint8_t query[] = {id, 3, 0, 0, 0, 1, 0, 0};
   Reading result = {0, 0, nullptr};
   if (!id || id > 247) {
@@ -67,30 +57,21 @@ static Reading readRegister(uint8_t id, uint16_t maximum) {
     return result;
   }
   result.error = exchange(query, sizeof(query), result.raw);
-  if (!result.error && result.raw > maximum) result.error = "out of range";
   return result;
 }
 
 Reading readVane(Vane revision) {
-  const bool sectors = revision == Vane::V1;
-  Reading r = readRegister(2, sectors ? 15 : 3600);
-  if (!r.error) r.value = sectors ? r.raw * 22.5f : (r.raw % 3600) / 10.0f;
-  return r;
+  const Reading r = readRegister(2);
+  return r.error ? r : decodeVane(r.raw, revision);
 }
 
 Reading readCups(uint8_t id) {
-  Reading r = readRegister(id, 324);
-  if (!r.error) r.value = r.raw / 10.0f;
-  return r;
+  const Reading r = readRegister(id);
+  return r.error ? r : decodeSpeed(r.raw);
 }
 
 Reading readAnalogCups(uint8_t pin, float referenceVolts) {
-  Reading r = {uint16_t(analogRead(pin)), 0, nullptr};
-  // Yellow -> 10 kOhm -> A0 -> 20 kOhm -> GND. Restore sensor volts.
-  const float volts = (r.raw / 1023.0f) * referenceVolts * 1.5f;
-  if (!(referenceVolts > 0 && volts >= 0 && volts <= 5.0f)) r.error = "check A0";
-  else r.value = volts * 6.0f;
-  return r;
+  return decodeAnalog(uint16_t(analogRead(pin)), referenceVolts);
 }
 
 const char *assignCupsId3() {

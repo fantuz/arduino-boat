@@ -4,7 +4,7 @@ A shield and a bare module can perform the same job. Use one transceiver at the 
 
 ## Automatic direction
 
-Both sketches start with this setting.
+All three sketches start with this setting. WindBridge uses the Mega column below and keeps its adapter selection in [BridgeConfig.h](../examples/WindBridge/BridgeConfig.h).
 
 ```cpp
 const BoatWind::Adapter ADAPTER = {-1, true};
@@ -33,7 +33,11 @@ On a compatible 5 V module, DI takes Arduino TX and RO drives Arduino RX. If the
 
 A shield fixed to D0/D1 shares the USB serial connection on these boards. Reroute its UART or move the console before using these examples. A direction pin must also be free of UART, USB and analog functions in use. For instance, D2 is the Uno software RX pin.
 
-## Adapter and acquisition pseudocode
+## WindBridge timing
+
+[MegaPort](../examples/WindBridge/MegaPort.h) owns Serial1 and the ADC when analog cups are selected. A board with separate enables needs its own direction logic here. [Acquisition](../src/BoatAcquisition.cpp) checks for a silent interval, queues a whole request, polls the final stop bit, then releases the driver. Each loop returns to the NMEA ports while a reply or ADC conversion is pending. Verify the enable transition and reply turnaround on the actual adapter. The NMEA listener and talker use separate interfaces as shown in the [integration guide](integration.md).
+
+## Original sensor example pseudocode
 
 ```text
 start with the driver in receive mode

@@ -1,6 +1,25 @@
 # Arduino boat wind sensors
 
-Two draft Arduino examples read wind speed and direction once per second. Both use the DFRobot SEN0482 vane. Choose the sketch that matches the label on your anemometer.
+**v0.2.0** adds [WindBridge](examples/WindBridge/WindBridge.ino) for the **Mega 2560**. It combines two wind sensors into one apparent-wind NMEA 0183 sentence, or listens to an existing instrument. Start with USB and a disconnected bench. The firmware has passed simulations and AVR builds. Sensor timing, electrical interfaces and the actual receiver still need a hardware check.
+
+[NAVMAN and Arduino integration](docs/integration.md) · [Simulator and capture](tools/README.md) · [Timing results and tests](tests/README.md) · [Four related projects](docs/reference-projects.md)
+
+## Try WindBridge
+
+1. In Arduino IDE install the [release ZIP](https://github.com/fantuz/arduino-boat/archive/refs/tags/v0.2.0.zip) with **Sketch → Include Library → Add .ZIP Library**. Open **File → Examples → BoatWind → WindBridge** and select Arduino Mega 2560.
+2. For a USB-only trial, change `#define BOAT_SOURCE Digital` to `#define BOAT_SOURCE Demo` in [BridgeConfig.h](examples/WindBridge/BridgeConfig.h). Upload and watch the 115200 baud console. The angle crosses 0° and a simulated outage exercises stale-data suppression.
+3. For real sensors, commission them with an original example below first. Select `Digital` or `Analog`, set the vane revision, adapter direction and bow offset, and measure the analog reference if used. WindBridge never changes a Modbus address.
+4. For an existing NMEA source, choose `Listener` and `#define BOAT_USB Capture`. Check the exact model and the [isolated interface wiring](docs/integration.md) before connecting anything. **WIND 3100 and REPEAT 3100 use the white lead in opposite directions.**
+
+The default Digital profile reads every 500 ms. It sends valid relative MWV to USB and TX2 at 2 Hz. TX2 needs a separate NMEA talker interface. A vane at 65.5° and cups at 3.7 m/s give this line followed by CR/LF.
+
+```text
+$WIMWV,65.5,R,7.2,N,A*10
+```
+
+## Original sensor examples
+
+Both original sketches read once per second on **5 V Mega 2560 or Uno R3** and print to USB. Choose the sketch that matches the label on your anemometer. The same sensor wiring works with WindBridge on the Mega.
 
 | Wind speed | Direction | Arduino sketch | Wiring |
 | --- | --- | --- | --- |
@@ -9,11 +28,9 @@ Two draft Arduino examples read wind speed and direction once per second. Both u
 
 [Print both wiring sheets](docs/wiring.pdf) · [Adapt a shield or bare board](docs/adapters.md) · [Bench tests](tests/README.md)
 
-These are bench examples for the **5 V Mega 2560 and Uno R3**. Each prints to USB. Physical sensor and adapter tests are still pending. Keep the boat’s electronics disconnected. NMEA output is reserved for a later integration.
+### Run a sensor example
 
-## Run an example
-
-1. Download this repository as a ZIP. In Arduino IDE choose **Sketch → Include Library → Add .ZIP Library** and select the ZIP. Both examples share the BoatWind library under [src](src).
+1. Install the BoatWind library as above. All examples share the library under [src](src).
 2. Open **File → Examples → BoatWind** and select the matching sketch. Choose the board from Arduino AVR Boards. Upload by USB.
 3. Disconnect power before wiring. Use one RS-485 adapter with the UART pins shown below. Supply the sensors from a separate regulated, fused 12 V source. Keep 12 V away from Arduino I/O and 5V pins.
 4. Follow the sensor-specific steps below. Set Serial Monitor to **115200 baud** and **Newline**. Commands are uppercase.
@@ -44,7 +61,7 @@ Set `ADC_REF_V` to the measured Arduino 5 V rail. The sketch restores sensor vol
 
 ![SEN0170 voltage divider and SEN0482 RS-485 connection](docs/analog-wind.png)
 
-## Check the vane and output
+### Check the vane and output in the original examples
 
 Point the vane nose at its white index. Rotate clockwise by a quarter turn as viewed from above. Both sketches start with V2 after reset. Send `V1` or `V2` to change the interpretation until the next reset.
 
@@ -63,14 +80,16 @@ The angle is measured clockwise from the sensor index. The example does not calc
 
 ## Build and extend
 
-From the repository root with Arduino CLI and the `arduino:avr` core installed, compile either example. Replace `mega` with `uno` for the classic Uno R3.
+From the repository root with Arduino CLI and the `arduino:avr` core installed, compile a sketch. For DigitalWind and AnalogWind only, replace `mega` with `uno` for the classic Uno R3.
 
 ```sh
 arduino-cli compile --library . --fqbn arduino:avr:mega examples/DigitalWind
 arduino-cli compile --library . --fqbn arduino:avr:mega examples/AnalogWind
+arduino-cli compile --library . --fqbn arduino:avr:mega examples/WindBridge
+python tests/run.py
 ```
 
-The [port layer](src/WindPort.h) controls the bus. [BoatWind.cpp](src/BoatWind.cpp) checks the frames and converts measurements. The examples select the hardware and decide when to sample. For another adapter, record the pin routing, direction control and grounding in [the adapter notes](docs/adapters.md).
+The original examples use [WindPort](src/WindPort.h) and [BoatWind](src/BoatWind.cpp). WindBridge uses [MegaPort](examples/WindBridge/MegaPort.h), [non-blocking acquisition](src/BoatAcquisition.cpp), an [NMEA listener](src/BoatNmeaInput.h) and an [independent output timer](src/BoatNmeaOutput.h). All three sketches share [sensor conversions and CRC](src/WindProtocol.h). For another adapter, record pin routing, direction control and grounding in [the adapter notes](docs/adapters.md).
 
 To regenerate the drawings, install Python with ReportLab and put Poppler’s `pdftoppm` on PATH. Run `python docs/render_wiring.py` from the project root.
 
