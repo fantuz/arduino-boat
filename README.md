@@ -4,6 +4,12 @@
 
 [NAVMAN and Arduino integration](docs/integration.md) · [Simulator and capture](tools/README.md) · [Timing results and tests](tests/README.md) · [Four related projects](docs/reference-projects.md)
 
+## Recovery and planned work
+
+The [v0.2.0 release](https://github.com/fantuz/arduino-boat/tree/v0.2.0) stays frozen. Before powering or uploading to an older box, follow the [firmware preservation guide](docs/firmware-recovery.md). Use a spare board for development.
+
+The [roadmap](docs/roadmap.md) separates legacy compatibility from the [v0.4 design and offline checks](docs/v0.4.md). The proposed features are circular wind averaging, sensor plausibility checks, [hardware watchdog and EEPROM settings](docs/watchdog-eeprom.md), and an [NMEA 2000 gateway](docs/nmea2000.md). These are design models. The Arduino examples below still run v0.2.0.
+
 ## Try WindBridge
 
 1. In Arduino IDE install the [release ZIP](https://github.com/fantuz/arduino-boat/archive/refs/tags/v0.2.0.zip) with **Sketch → Include Library → Add .ZIP Library**. Open **File → Examples → BoatWind → WindBridge** and select Arduino Mega 2560.
