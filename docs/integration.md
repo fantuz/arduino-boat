@@ -1,5 +1,7 @@
 # WindBridge integration plan
 
+For WindBridge04 use the [v0.4 settings and drawings](wiring04.md), including [receive-only capture](wiring04/listener.png) and [transmission to a separate input](wiring04/talker.png). The settings below apply to the earlier WindBridge.
+
 The new Mega 2560 bridge has two jobs. It can replace the wind sentence that a separate Arduino box once read, or observe the old instrument to find out exactly what that box received. **Identify the front-panel model and connector before using any wire colour.**
 
 | Goal | Source setting | USB setting | TX2 |

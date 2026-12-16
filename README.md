@@ -2,6 +2,8 @@
 
 ## v0.4 development branch
 
+[Wiring guide and pin checklist](docs/wiring04.md) · [Print eight Mega wiring sheets](docs/wiring04/windbridge04.pdf) · [Find an older sketch across disks](docs/sketch-search.md)
+
 Both bridges are available in this tree. [Download this branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.4.zip) and install it once as the BoatWind Arduino library. Select a sketch under **File → Examples → BoatWind**. Avoid installing two copies of the same library. [The v0.2.0 tag](https://github.com/fantuz/arduino-boat/tree/v0.2.0) remains the exact release snapshot.
 
 | Sketch | Purpose |
@@ -11,6 +13,10 @@ Both bridges are available in this tree. [Download this branch](https://github.c
 | [DigitalWind](examples/DigitalWind/DigitalWind.ino) and [AnalogWind](examples/AnalogWind/AnalogWind.ino) | Original Mega and Uno sensor commissioning tools |
 
 WindBridge04 adds circular averaging, plausibility checks, a hardware watchdog, persistent calibration and an optional [MCP2515 NMEA 2000 gateway](docs/gateway-build.md). The watchdog, EEPROM, CAN and external 0183 transmitter require explicit setup. Hardware qualification remains open. Use a spare Mega and [preserve the original box](docs/firmware-recovery.md).
+
+![WindBridge04 interface map for a spare Mega 2560](docs/wiring04/ports.png)
+
+Choose [automatic RS-485](docs/wiring04/automatic.png), [manual digital](docs/wiring04/manual.png) or [manual analog](docs/wiring04/analog.png). Separate drawings cover [NAVMAN capture](docs/wiring04/listener.png), [0183 transmission](docs/wiring04/talker.png), [isolated CAN](docs/wiring04/can.png) and [USB simulation or service](docs/wiring04/bench.png). The adapter and NAVMAN examples depend on the actual hardware. The earlier sketch and its board remain unidentified.
 
 **Why keep both?** The feature branch keeps unfinished work off `main`. The separate folders keep both sketches selectable after a future merge. Both use the same acquisition and 0183 code in [src](src). [v0.4-only modules](examples/WindBridge04/src) live inside their sketch, following the [Arduino sketch layout](https://docs.arduino.cc/arduino-cli/sketch-specification/). The library metadata remains at the last released version until a release is prepared.
 

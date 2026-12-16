@@ -2,9 +2,11 @@
 
 A shield and a bare module can perform the same job. Use one transceiver at the Arduino end of the half-duplex sensor bus. Verify the hardware revision before selecting a profile.
 
+For WindBridge04 use [automatic direction](wiring04/automatic.png), [manual digital](wiring04/manual.png) or [manual analog](wiring04/analog.png). Set `BW_DE_PIN` in [Profile.h](../examples/WindBridge04/Profile.h). The examples below use the earlier configuration syntax.
+
 ## Automatic direction
 
-All three sketches start with this setting. WindBridge uses the Mega column below and keeps its adapter selection in [BridgeConfig.h](../examples/WindBridge/BridgeConfig.h).
+The original three sketches start with this setting. WindBridge uses the Mega column below and keeps its adapter selection in [BridgeConfig.h](../examples/WindBridge/BridgeConfig.h).
 
 ```cpp
 const BoatWind::Adapter ADAPTER = {-1, true};

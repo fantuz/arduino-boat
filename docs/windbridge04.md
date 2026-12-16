@@ -2,6 +2,8 @@
 
 This is the v0.4 development sketch. Use a spare [Mega 2560](https://docs.arduino.cc/hardware/mega-2560/) and keep the [original box](firmware-recovery.md) separate. The default build needs no CAN libraries, writes no EEPROM, arms no watchdog and drives only USB. Physical timing, isolation, reset behavior and display acceptance need bench verification.
 
+[Choose a wiring diagram](wiring04.md) · [Eight-sheet bench PDF](wiring04/windbridge04.pdf) · [USB simulator and D22 jumper](wiring04/bench.png)
+
 ## Run it over USB
 
 1. Install the BoatWind library from this branch. In Arduino IDE open **File → Examples → BoatWind → WindBridge04**. Select Mega 2560. [WindBridge](../examples/WindBridge/WindBridge.ino) remains the earlier sketch. The v0.2.0 release ZIP contains only the earlier examples.

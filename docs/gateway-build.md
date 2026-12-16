@@ -2,6 +2,8 @@
 
 CAN is opt-in. The default `BW_CAN=0` build needs no CAN libraries. The [wind contract](nmea2000.md) describes PGN 130306 and the bench checks. This implementation puts acquisition and CAN on the same Mega. Keep the first tests on a spare board and an isolated bench backbone. Hardware and display behavior remain unverified.
 
+See the [SPI, isolation and test backbone diagram](wiring04/can.png) and [power and termination checks](wiring04.md#prove-the-can-path-separately). The example assumes a logic-powered module with isolated bus power.
+
 ## Reproduce the build
 
 Run PowerShell from the repository root with Arduino CLI on PATH. The tested toolchain uses CLI 1.6.0 and the installed `arduino:avr@1.8.8` core. These commands download three unmodified upstream archives into the ignored `build/` directory. They do not install global libraries. Run the download once in a fresh directory. The pinned NMEA2000 revision is 4.22.1. A newer 4.25.1 revision included `<cstdint>` in N2kCZone.h, which failed on this AVR toolchain.

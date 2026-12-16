@@ -1,0 +1,3 @@
+# Preserve PDF byte offsets across Windows and other checkouts.
+*.pdf binary
+*.png binary

@@ -4,6 +4,8 @@
 
 ## What can be recovered
 
+For multiple development machines or backup disks, use the [private search log and optional PowerShell checks](sketch-search.md). The original source and board are still unidentified.
+
 Search the original development computer and backups first. Check Arduino sketchbooks, archives, version history and old build folders for `.ino`, `.pde`, `.h`, `.cpp`, `.elf` and `.hex` files. Look for the original library versions and board settings. Preserve these files unchanged. An ELF may still contain symbols.
 
 | Memory | What to expect |
