@@ -36,6 +36,18 @@ After programming, the tool verifies the complete flash and confirms that EEPROM
 
 Uniform application flash, including an entirely blank application, cannot pass the existing recovery checks. An erased EEPROM is allowed. If the tool cannot create or verify the backup, check available storage, permissions, cable and board compatibility. Do not use a different uploader to bypass the failure. The virtual `Upload.cmd test` modes never open a port or make a board backup.
 
+### Read the operation log
+
+After you confirm the port, the utility prints the path to `operation.log`. Open it with Notepad in the new dated folder under `%USERPROFILE%\WindBridge-Backups`. A real upload uses the same `before-upload` log from the first connection attempt through any automatic recovery. Standalone `Backup.cmd` and manual `Restore.cmd` write to their own new `original` and `before-restore` folders, leaving earlier records untouched.
+
+Each line starts with the UTC time and milliseconds since the operation began. The log includes the COM port, upload profile, application size and SHA-256, processor signature, fuse and lock readings, both backup passes, file hashes, page counts and flash and EEPROM checks. After a failure, look for the error, the byte address when available and the recovery steps that follow it. The restart reply is recorded separately from memory verification.
+
+Read the last line first. `END exit=0` indicates success. See the [upload result codes](#automatic-recovery-after-a-failed-upload) below for other outcomes. A missing `END` means the record is incomplete. Check the console and keep the board isolated if its state is uncertain.
+
+The utility checks that the log can be saved before opening USB and again after the backup. A failure at either point blocks programming. Once writing begins, logging runs independently so a disk error cannot trigger or prevent a restore. If the console warns about an incomplete log, save the console messages. Losing the backup files themselves can still prevent recovery.
+
+Keep the log private. It records hashes and diagnostic details without copying raw firmware or settings into the text. The manifest verifies the two binary files independently. Older backups without logs remain usable. Virtual tests, cancelled prompts, compilation failures and `Restore.cmd check` create no backup folders or logs.
+
 ### Automatic recovery after a failed upload
 
 Confirming `UPLOAD COM7` also authorizes **one automatic restore** if a flash write was attempted and programming or read-back fails. A missing reply can mean a page was already written. Both upload profiles use the same safeguards. A cancelled operation, failed backup or virtual test never starts recovery.
@@ -70,6 +82,7 @@ Extract the entire ZIP. Open `Arduino/START.html` for the offline instructions. 
 | `flash.bin` | 262,144 bytes, including the 8,192-byte bootloader for comparison |
 | `eeprom.bin` | All 4,096 bytes, including unused or erased space |
 | `manifest.txt` | Format, ATmega2560 signature, high fuse, lock byte and SHA-256 checksums |
+| `operation.log` | Timestamped operation history and final result, separate from the verified binary files |
 
 ### USB recovery limits
 

@@ -5,6 +5,83 @@ using System.IO.Ports;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+// One private, chronological journal per confirmed USB operation. Never append
+// to a previous backup or put the journal in the image verification manifest.
+internal class OperationLog : IDisposable
+{
+    public readonly string Folder;
+    readonly FileStream file;
+    readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+    Task pending;
+    volatile Exception failure;
+
+    public static void CreateFolder(string folder)
+    {
+        if (Directory.Exists(folder)) throw new IOException("Destination already exists.");
+        Directory.CreateDirectory(folder);
+    }
+
+    public OperationLog(string folder)
+    {
+        CreateFolder(folder);
+        Folder = folder;
+        string path = Path.Combine(folder, "operation.log");
+        file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+        Console.WriteLine("Operation log: " + path);
+    }
+
+    protected virtual void Append(string line)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(line + Environment.NewLine);
+        file.Write(bytes, 0, bytes.Length);
+        file.Flush(true);
+    }
+
+    public void Write(string message)
+    {
+        if (failure != null) return;
+        try
+        {
+            string line = string.Format(CultureInfo.InvariantCulture,
+                "{0:yyyy-MM-ddTHH:mm:ss.fffZ} +{1}ms {2}", DateTime.UtcNow, clock.ElapsedMilliseconds,
+                message.Replace(Folder, "<backup>").Replace('\r', ' ').Replace('\n', ' '));
+            // Serialize the few stage events off the USB thread. Never wait for
+            // disk I/O between programming, a failure and automatic recovery.
+            Action append = () => {
+                if (failure != null) return;
+                try { Append(line); }
+                catch (Exception ex) { failure = ex; }
+            };
+            pending = pending == null ? Task.Factory.StartNew(append) : pending.ContinueWith(t => append());
+        }
+        catch (Exception ex) { failure = ex; }
+    }
+
+    void Drain()
+    {
+        try { if (pending != null) pending.Wait(); }
+        catch (Exception ex) { failure = ex; }
+    }
+
+    // Only before opening USB and before the first programming command.
+    public void RequireSaved()
+    {
+        Drain();
+        if (failure != null) throw new IOException("Cannot save operation.log. " + failure.Message, failure);
+    }
+
+    public void Dispose()
+    {
+        // A late log failure must not alter a verified result or start a retry.
+        Drain();
+        try { file.Dispose(); }
+        catch (Exception ex) { failure = ex; }
+        if (failure != null)
+            Console.Error.WriteLine("WARNING: operation.log is incomplete. Save the console result. " + failure.Message);
+    }
+}
 
 internal sealed class Image
 {
@@ -24,7 +101,7 @@ internal sealed class Image
         locks = lockBits;
     }
 
-    static string Hash(byte[] data)
+    public static string Hash(byte[] data)
     {
         using (var sha = SHA256.Create())
             return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
@@ -105,18 +182,23 @@ internal sealed class Image
     public static Image Save(Mega device, string folder)
     {
         // A partial capture never has a manifest. Keep the first raw files for diagnosis.
-        if (Directory.Exists(folder)) throw new IOException("Destination already exists.");
-        Directory.CreateDirectory(folder);
+        if (device.Log == null) OperationLog.CreateFolder(folder);
+        else if (device.Log.Folder != folder) throw new IOException("Unexpected backup destination.");
         Console.WriteLine("Private backup: " + folder);
         Console.WriteLine("Reading full flash and EEPROM, pass 1 of 2...");
+        device.Record("Backup pass 1/2 streaming full flash and EEPROM");
         Image first = device.Capture(false);
         SaveNew(Path.Combine(folder, "flash.bin"), first.Flash);
         SaveNew(Path.Combine(folder, "eeprom.bin"), first.Eeprom);
+        device.Record("Saved flash.bin 262144 bytes SHA-256 " + Hash(first.Flash));
+        device.Record("Saved eeprom.bin 4096 bytes SHA-256 " + Hash(first.Eeprom));
         Console.WriteLine("Checking all addresses, pass 2 of 2...");
+        device.Record("Backup pass 2/2 independently addressed reads");
         Image second = device.Capture(true);
         if (!first.Matches(second))
             throw new InvalidDataException("Reads differ. Incomplete backup. Do not upload.");
         first.RequireRestorable();
+        device.Record("Backup reads match. Stock bootloader and configuration verified. Checking manifest.txt and files");
         string manifest = string.Join(Environment.NewLine, first.Manifest()) + Environment.NewLine;
         SaveNew(Path.Combine(folder, "manifest.txt"), System.Text.Encoding.ASCII.GetBytes(manifest));
         Image onDisk = Load(folder);
@@ -124,6 +206,10 @@ internal sealed class Image
             throw new IOException("Backup changed on disk.");
         onDisk.Describe();
         onDisk.RequireRestorable();
+        device.Record("Backup verified on disk. Sizes, SHA-256 and both memories match the original capture");
+        if (onDisk.Eeprom.All(b => b == onDisk.Eeprom[0]))
+            device.Record("Warning: EEPROM is uniform and may be unused");
+        if (device.Log != null) device.Log.RequireSaved();
         Console.WriteLine("Backup verified. Keep the entire folder and make a second private copy.");
         return onDisk;
     }
@@ -162,7 +248,8 @@ internal static class Recovery
             ? Directory.GetDirectories(Root, "Mega2560-*").OrderByDescending(x => x).ToArray()
             : new string[0];
         for (int i = 0; i < folders.Length; i++)
-            Console.WriteLine("{0}. {1}", i + 1, Path.GetFileName(folders[i]));
+            Console.WriteLine("{0}. {1}{2}", i + 1, Path.GetFileName(folders[i]),
+                File.Exists(Path.Combine(folders[i], "manifest.txt")) ? "" : " (incomplete)");
         string choice = Ask("Enter the backup number or paste a private backup folder path").Trim(new[] { '"' });
         int index;
         if (int.TryParse(choice, out index))
@@ -177,7 +264,6 @@ internal static class Recovery
 
     public static int Main(string[] args)
     {
-        Mega device = null;
         try
         {
             bool upload = args.Length == 2 && (args[0] == "upload" || args[0] == "test-upload")
@@ -230,44 +316,7 @@ internal static class Recovery
             string dest = Path.Combine(Root, "Mega2560-" +
                 DateTime.UtcNow.ToString("yyyyMMdd-HHmmss'Z'", CultureInfo.InvariantCulture) +
                 "-" + label + "-" + port + "-" + Guid.NewGuid().ToString("N").Substring(0, 8));
-            Directory.CreateDirectory(Root);
-            Console.WriteLine("Keep USB connected. Each full read can take a minute.");
-            using (var link = new UsbLink(port))
-            {
-                device = new Mega(link);
-                if (upload)
-                {
-                    device.BackupAndUpload(dest, application);
-                    Console.WriteLine("Upload verified on the Mega 2560. Backup: " + dest);
-                    if (!device.LeaveAfterVerification()) return 5;
-                }
-                else
-                {
-                    Image current = Image.Save(device, dest);
-                    if (saved != null)
-                    {
-                        Console.WriteLine("Checking the target and restoring. Do not interrupt power.");
-                        device.Restore(current, saved);
-                        Console.WriteLine("Restore verified. All flash and EEPROM bytes match.");
-                    }
-                    device.Leave();
-                }
-            }
-            return 0;
-        }
-        catch (UploadFailure ex)
-        {
-            Console.Error.WriteLine("Upload failed. " + ex.Message);
-            Console.Error.WriteLine("Keep this backup folder: " + ex.Folder);
-            if (ex.Restored)
-            {
-                Console.Error.WriteLine("Previous firmware and EEPROM restored and verified.");
-                return 3;
-            }
-            Console.Error.WriteLine("Automatic restore unconfirmed. " + ex.RecoveryError.Message);
-            Console.Error.WriteLine("Keep the board isolated. Check this backup with Restore.cmd check.");
-            Console.Error.WriteLine("Confirm the original board and resolve the fault before using Restore.cmd.");
-            return 4;
+            return Run(args[0], upload ? args[1] : null, port, dest, application, saved, () => new UsbLink(port));
         }
         catch (OperationCanceledException)
         {
@@ -276,11 +325,90 @@ internal static class Recovery
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine("Stopped: " + ex.Message);
-            Console.Error.WriteLine(device != null && device.WriteStarted
-                ? "Programming not confirmed. Keep the board isolated and preserve all backups."
-                : "No memory writes requested. Do not upload until you have a verified backup.");
+            Console.Error.WriteLine("Stopped before opening USB. " + ex.Message);
             return 1;
+        }
+    }
+
+    internal static int Run(string command, string profile, string port, string dest,
+        byte[] application, Image saved, Func<ILink> connect)
+    {
+        Mega device = null;
+        OperationLog log = null;
+        int result = 1;
+        try
+        {
+            log = new OperationLog(dest);
+            log.Write("BEGIN " + command + " WindBridge v0.5 Mega 2560 port=" + port +
+                (profile == null ? "" : " profile=" + profile));
+            if (application != null)
+                log.Write("Validated application " + application.Length + " bytes SHA-256 " + Image.Hash(application));
+            if (saved != null)
+            {
+                log.Write("Selected restore image flash SHA-256 " + Image.Hash(saved.Flash));
+                log.Write("Selected restore image EEPROM SHA-256 " + Image.Hash(saved.Eeprom));
+            }
+            log.Write("Opening USB at 115200 baud and checking bootloader");
+            log.RequireSaved();
+            Console.WriteLine("Keep USB connected. Each full read can take a minute.");
+            using (var link = connect())
+            {
+                device = new Mega(link, log);
+                if (command == "upload")
+                {
+                    device.BackupAndUpload(dest, application);
+                    Console.WriteLine("Upload verified on the Mega 2560. Backup: " + dest);
+                    if (!device.LeaveAfterVerification()) return result = 5;
+                }
+                else
+                {
+                    Image current = Image.Save(device, dest);
+                    if (saved != null)
+                    {
+                        log.Write("Manual restore starting from selected backup");
+                        Console.WriteLine("Checking the target and restoring. Do not interrupt power.");
+                        device.Restore(current, saved);
+                        log.Write("Restore verified. Flash and EEPROM match selected backup");
+                        Console.WriteLine("Restore verified. All flash and EEPROM bytes match.");
+                    }
+                    if (!device.LeaveAfterVerification()) return result = 1;
+                }
+            }
+            return result = 0;
+        }
+        catch (UploadFailure ex)
+        {
+            Console.Error.WriteLine("Upload failed. " + ex.Message);
+            Console.Error.WriteLine("Keep this backup folder: " + ex.Folder);
+            if (ex.Restored)
+            {
+                log.Write("Upload failed. Previous firmware and EEPROM restored and verified");
+                Console.Error.WriteLine("Previous firmware and EEPROM restored and verified.");
+                return result = 3;
+            }
+            log.Write("Restore unconfirmed. " + ex.RecoveryError.GetType().Name + " " + ex.RecoveryError.Message);
+            Console.Error.WriteLine("Automatic restore unconfirmed. " + ex.RecoveryError.Message);
+            Console.Error.WriteLine("Keep the board isolated. Check this backup with Restore.cmd check.");
+            Console.Error.WriteLine("Confirm the original board and resolve the fault before using Restore.cmd.");
+            return result = 4;
+        }
+        catch (Exception ex)
+        {
+            string state = device != null && device.WriteStarted
+                ? "Programming not confirmed. Keep the board isolated and preserve all backups."
+                : "No memory writes requested. Do not upload until you have a verified backup.";
+            if (log != null) log.Write("Stopped. " + ex.GetType().Name + " " + ex.Message + " " + state);
+            Console.Error.WriteLine("Stopped: " + ex.Message);
+            Console.Error.WriteLine(state);
+            return result = 1;
+        }
+        finally
+        {
+            if (log != null)
+            {
+                log.Write("END exit=" + result);
+                log.Dispose();
+            }
         }
     }
 }

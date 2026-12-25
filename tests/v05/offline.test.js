@@ -64,8 +64,10 @@ async function test(browser, file) {
   assert.match(await build.locator("#backup").innerText(), /EEPROM/);
   assert.equal(await build.locator('aside a[href="#recovery"]').count(), 1);
   assert.equal(await build.locator("#recovery").innerText(), "If the upload fails");
+  assert.equal(await build.locator('a[href="#history"]').innerText(), "operation.log");
+  assert.equal(await build.locator("#history").innerText(), "Read the operation log");
   for (const text of ["BACKUP COM7", "RESTORE COM7", "Restore.cmd check", "WindBridge-Backups",
-    "before-upload", "If backup verification fails", "Previous firmware and EEPROM restored and verified",
+    "before-upload", "END exit=0", "If backup verification fails", "Previous firmware and EEPROM restored and verified",
     "Automatic restore unconfirmed", "Upload verified, restart unconfirmed"]) {
     assert.ok((await build.locator("main").innerText()).includes(text));
   }

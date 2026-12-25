@@ -46,6 +46,7 @@ echo.
 echo REAL UPLOAD - Mega 2560 - %MODE%
 echo Confirm the isolated Mega's USB port in Device Manager.
 echo A fresh verified backup of firmware and EEPROM is required before writing.
+echo The backup folder will include operation.log with the steps and final result.
 "%WB_RECOVERY%" upload %MODE%
 if "%ERRORLEVEL%"=="2" goto cancelled
 if "%ERRORLEVEL%"=="3" goto restored

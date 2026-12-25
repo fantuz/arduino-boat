@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 
@@ -282,6 +283,145 @@ internal static class RecoveryTests
         }, flashWrites: 2);
     }
 
+    static string LoggedRun(SimulatedMega board, string folder, byte[] app, string profile,
+        int expected, params string[] stages)
+    {
+        string command = app == null ? "backup" : "upload";
+        int result = Recovery.Run(command, profile, "COM7", folder, app, null, () => board);
+        Check(result == expected, folder + ": unexpected exit " + result);
+        var lines = File.ReadAllLines(Path.Combine(folder, "operation.log"), new System.Text.UTF8Encoding(false, true));
+        foreach (string line in lines)
+        {
+            DateTime stamp;
+            Check(line.Length > 25 && line[24] == ' ' && DateTime.TryParseExact(line.Substring(0, 24),
+                "yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture, DateTimeStyles.None, out stamp),
+                "Invalid UTC log entry: " + line);
+        }
+        string log = string.Join("\n", lines);
+        Check(lines.First().Contains("BEGIN " + command) && log.Contains("port=COM7") &&
+            (app == null || log.Contains("profile=" + profile)), "Missing operation details");
+        Check(lines.Last().Contains("END exit=" + expected) && lines.Count(s => s.Contains("END exit=")) == 1,
+            "Missing or conflicting terminal result");
+        int next = 0;
+        foreach (string stage in new[] { "Backup pass 1", "Backup pass 2" }.Concat(stages))
+        {
+            int index = log.IndexOf(stage, next, StringComparison.Ordinal);
+            Check(index >= 0, folder + ": missing or out-of-order " + stage);
+            next = index + stage.Length;
+        }
+        return log;
+    }
+
+    static void OperationLogs(byte[] boot, string root)
+    {
+        var app = new byte[322];
+        app[0] = 0x0c;
+        app[1] = 0x94;
+        string first = Path.Combine(root, "first upload");
+        string path = Path.Combine(first, "operation.log");
+        string success = LoggedRun(Fixture(boot), first, app, "sketch", 0,
+            "Backup verified", "Upload flash", "Flash verified", "EEPROM verified");
+        byte[] originalLog = File.ReadAllBytes(path);
+        var saved = Image.Load(first);
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            foreach (var bytes in new[] { app, saved.Flash, saved.Eeprom })
+                Check(success.Contains(BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant()),
+                    "Missing application or original memory hash");
+
+        var board = Fixture(boot);
+        board.UnstableEeprom = true;
+        string partial = LoggedRun(board, Path.Combine(root, "partial"), app, "sketch", 1);
+        Check(!partial.Contains("Backup verified") && !partial.Contains("Upload flash") &&
+            board.FlashWrites == 0 && board.EepromWrites == 0, "Invalid backup was accepted");
+        board = Fixture(boot);
+        board.AfterFirstFlashWrite = LostReply;
+        LoggedRun(board, Path.Combine(root, "recovered"), app, "listener", 3,
+            "Backup verified", "Upload flash", "Upload failed", "Automatic restore", "Restore verified");
+        Match(board, saved);
+        board = Fixture(boot);
+        board.AfterFirstFlashWrite = () => { board.Disconnected = true; LostReply(); };
+        LoggedRun(board, Path.Combine(root, "disconnected"), app, "sketch", 4,
+            "Upload flash", "Upload failed", "Automatic restore", "Restore unconfirmed");
+        board = Fixture(boot);
+        board.LoseLeaveReply = true;
+        string restart = LoggedRun(board, Path.Combine(root, "restart"), app, "listener", 5,
+            "Flash verified", "EEPROM verified", "Restart unconfirmed");
+        Check(!restart.Contains("Automatic restore") && board.Resets == 0, "Restart warning triggered recovery");
+        LoggedRun(Fixture(boot), Path.Combine(root, "standalone"), null, null, 0, "Backup verified");
+        board = Fixture(boot);
+        board.Eeprom[4095] ^= 1;
+        string manual = Path.Combine(root, "manual");
+        Check(Recovery.Run("restore", null, "COM7", manual, null, saved, () => board) == 0,
+            "Standalone restore failed");
+        Match(board, saved);
+        string history = File.ReadAllText(Path.Combine(manual, "operation.log"));
+        Check(history.Contains("BEGIN restore") && history.Contains("Manual restore") &&
+            history.Contains("EEPROM blocks acknowledged=1") && history.Contains("Restore verified"),
+            "Missing manual restore details");
+        bool connected = false;
+        Check(Recovery.Run("upload", "sketch", "COM7", first, app, null, () => {
+            connected = true;
+            return board;
+        }) == 1 && !connected, "Reused log folder or opened USB before log creation");
+        Check(File.ReadAllBytes(path).SequenceEqual(originalLog), "Later operations changed an earlier log");
+        File.Move(path, path + ".old");
+        Check(saved.Matches(Image.Load(first)), "Missing log invalidated the backup");
+        File.WriteAllText(path, "edited");
+        Check(saved.Matches(Image.Load(first)), "Edited log invalidated the backup");
+    }
+
+    sealed class FailingLog : OperationLog
+    {
+        readonly string stage;
+        public FailingLog(string folder, string failAt) : base(folder) { stage = failAt; }
+        protected override void Append(string line)
+        {
+            if (line.Contains(stage)) throw new IOException("Simulated full disk");
+            base.Append(line);
+        }
+    }
+
+    static void LogFailures(byte[] boot, string root)
+    {
+        var app = new byte[256];
+        app[0] = 0x0c;
+        app[1] = 0x94;
+        foreach (string stage in new[] { "Backup pass 2", "Flash verified", "Upload failed" })
+        {
+            var board = Fixture(boot);
+            string folder = Path.Combine(root, stage);
+            var console = Console.Error;
+            var warnings = new StringWriter();
+            try
+            {
+                Console.SetError(warnings);
+                using (var log = new FailingLog(folder, stage))
+                {
+                    var device = new Mega(board, log);
+                    if (stage == "Backup pass 2")
+                    {
+                        ExpectStop("backup log error", () => device.BackupAndUpload(folder, app));
+                        Check(!device.WriteStarted, "Started programming after a backup log failure");
+                    }
+                    else if (stage == "Flash verified")
+                    {
+                        device.BackupAndUpload(folder, app);
+                        Check(board.FlashWrites == 1 && board.Resets == 0, "Log failure triggered rollback");
+                    }
+                    else
+                    {
+                        board.AfterFirstFlashWrite = LostReply;
+                        try { device.BackupAndUpload(folder, app); throw new Exception("Upload should fail"); }
+                        catch (UploadFailure ex) { Check(ex.Restored, "Log failure suppressed recovery"); }
+                        Match(board, Image.Load(folder));
+                    }
+                }
+            }
+            finally { Console.SetError(console); }
+            Check(warnings.ToString().Contains("operation.log is incomplete"), "Lost log warning");
+        }
+    }
+
     public static void Main(string[] args)
     {
         byte[] boot = File.ReadAllBytes(args[0]);
@@ -292,6 +432,9 @@ internal static class RecoveryTests
         BackupFiles(boot, Path.Combine(Path.GetDirectoryName(args[0]), "test backup"));
         UploadGate(boot, Path.Combine(Path.GetDirectoryName(args[0]), "uploads"));
         Rollback(boot, Path.Combine(Path.GetDirectoryName(args[0]), "rollback"));
+        OperationLogs(boot, Path.Combine(Path.GetDirectoryName(args[0]), "operation logs"));
+        LogFailures(boot, Path.Combine(Path.GetDirectoryName(args[0]), "storage failures"));
+        Console.WriteLine("Verified operation logs for backups, uploads, restarts and recovery outcomes.");
         Console.WriteLine("Verified preflight refusals, single rollback, and recovery failure handling.");
         Console.WriteLine("Mega frame, backup, flash and EEPROM round trips and refusal tests passed.");
     }

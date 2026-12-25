@@ -59,7 +59,8 @@ Use `Backup.cmd` to save just the current board. Copy the dated folder to a priv
 1. With power off, disconnect shields, the boat supply, external loads and buses. Leave RX0/TX0 free. Use USB power alone and a USB data cable on the bench.
 2. Open Device Manager → **Ports (COM & LPT)**. Compare the list before and after connecting the spare Mega. Close serial monitors and release browser serial connections.
 3. Double-click **Upload.cmd** or use the appropriate command above. Enter the identified port, for example `COM7`, then type `UPLOAD COM7` to authorize backup, upload and one automatic restore if programming or verification fails. Press Enter without typing to cancel.
-4. Keep USB connected until the command finishes. **Backup verified** starts programming automatically. **Upload verified on the Mega 2560** confirms the new image. Save the printed backup path and check operation on the bench before connecting any field equipment.
+4. Keep USB connected until the command finishes. **Backup verified** starts programming automatically. **Upload verified on the Mega 2560** confirms the new image. Check operation on the bench before connecting any field equipment.
+5. Open [`operation.log`](firmware-recovery.md#read-the-operation-log) in the printed backup folder with Notepad. It includes the port, profile, UTC times, hashes, verification results and any recovery attempt. Save the whole folder privately.
 
 If writing starts and the upload fails, both profiles use the verified backup from that attempt to restore the previous firmware and EEPROM on the same USB connection. **Exit 3** means the previous contents were verified. **Exit 4** means recovery is unconfirmed. Keep the board isolated and follow the [recovery guide](firmware-recovery.md#automatic-recovery-after-a-failed-upload) before any further writes.
 

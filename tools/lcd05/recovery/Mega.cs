@@ -85,6 +85,7 @@ internal sealed class UsbLink : ILink
 internal sealed class Mega
 {
     readonly ILink link;
+    internal readonly OperationLog Log;
     byte sequence = 1;
     public const int FlashSize = 262144, EepromSize = 4096;
     public const int BootStart = 0x3e000, EraseEnd = 0x3c000;
@@ -92,9 +93,15 @@ internal sealed class Mega
     public bool WriteStarted { get; private set; }
     int attemptedEnd;
 
-    public Mega(ILink connection)
+    internal void Record(string message)
+    {
+        if (Log != null) Log.Write(message);
+    }
+
+    public Mega(ILink connection, OperationLog log = null)
     {
         link = connection;
+        Log = log;
         byte[] name = Send(11, 1);
         if (name[2] != 8 || System.Text.Encoding.ASCII.GetString(name, 3, 8) != "AVRISP_2")
             throw new IOException("Unexpected bootloader sign-on.");
@@ -105,6 +112,7 @@ internal sealed class Mega
                 throw new IOException("Expected ATmega2560 signature 1E9801.");
         HighFuse = Send(4, 0x18, 4, 0x58, 8, 0, 0)[2];
         Locks = Send(4, 0x1a, 4, 0x58, 0, 0, 0)[2];
+        Record("Board AVRISP_2 signature=1E9801 highFuse=" + HighFuse.ToString("X2") + " locks=" + Locks.ToString("X2"));
         if ((Locks & 3) != 3 || (Locks & 0x08) == 0)
             throw new IOException("Memory protection detected. Stop and preserve the board.");
     }
@@ -152,12 +160,30 @@ internal sealed class Mega
         if (!indexed) Load(0);
         for (int offset = 0; offset < result.Length; offset += size)
         {
-            if (indexed) Load(offset / 2);
-            byte[] reply = Send(size + 3, (byte)(flash ? 0x14 : 0x16),
-                (byte)(size >> 8), (byte)(size & 255), (byte)(flash ? 0x20 : 0xa0));
-            Array.Copy(reply, 2, result, offset, size);
+            try
+            {
+                if (indexed) Load(offset / 2);
+                byte[] reply = Send(size + 3, (byte)(flash ? 0x14 : 0x16),
+                    (byte)(size >> 8), (byte)(size & 255), (byte)(flash ? 0x20 : 0xa0));
+                Array.Copy(reply, 2, result, offset, size);
+            }
+            catch
+            {
+                Record((flash ? "Flash" : "EEPROM") + " read failed at byte 0x" + offset.ToString("X"));
+                throw;
+            }
         }
         return result;
+    }
+
+    void Verify(bool flash, byte[] expected, string failure)
+    {
+        byte[] actual = Read(flash, false);
+        for (int i = 0; i < expected.Length; i++)
+            if (actual[i] != expected[i])
+                throw new IOException(failure + " First differing byte at 0x" + i.ToString("X") + ".");
+        Record((flash ? "Flash" : "EEPROM") + " verified. All " + expected.Length +
+            " bytes match SHA-256 " + Image.Hash(actual));
     }
 
     public Image Capture(bool indexed)
@@ -178,7 +204,13 @@ internal sealed class Mega
         // A missing reply does not mean the page was left untouched.
         if (flash) attemptedEnd = offset + count;
         WriteStarted = true;
-        Send(2, request);
+        try { Send(2, request); }
+        catch
+        {
+            Record((flash ? "Flash" : "EEPROM") + " write unconfirmed at byte 0x" + offset.ToString("X") +
+                " length=" + count);
+            throw;
+        }
     }
 
     public static void ValidateApplication(byte[] application)
@@ -203,13 +235,16 @@ internal sealed class Mega
         Console.WriteLine("Programming the sketch and checking flash and EEPROM. Keep USB connected.");
         try
         {
-            WriteFlash(current.Flash, expected);
-            if (!Read(false, false).SequenceEqual(current.Eeprom))
-                throw new IOException("EEPROM differs from the pre-upload backup.");
+            WriteFlash(current.Flash, expected, "Upload");
+            Record("Checking EEPROM against the pre-upload backup");
+            Verify(false, current.Eeprom, "EEPROM differs from the pre-upload backup.");
+            Record("Upload verified. No restore required");
         }
         catch (Exception failure)
         {
             if (!WriteStarted) throw;
+            Record("Upload failed. " + failure.GetType().Name + " " + failure.Message);
+            Record("Automatic restore attempt 1/1. Rechecking this session's backup");
             Console.Error.WriteLine("Upload failed. Attempting one automatic restore. Keep USB connected.");
             Exception recoveryError = null;
             try { RollBack(folder, current); }
@@ -226,8 +261,9 @@ internal sealed class Mega
         if (!saved.Matches(original))
             throw new IOException("Backup changed since this upload started.");
 
+        Record("Original backup reverified. Resetting the same USB connection for recovery read 1/2");
         link.Reset();
-        var probe = new Mega(link);
+        var probe = new Mega(link, Log);
         Image first = probe.Capture(false);
         first.RequireStockConfiguration();
         if (probe.HighFuse != HighFuse || probe.Locks != Locks ||
@@ -245,9 +281,10 @@ internal sealed class Mega
         if (marker > FlashSize - count) throw new IOException("No distinct reset marker.");
         probe.Load(marker / 2);
         link.Reset();
-        var target = new Mega(link);
+        var target = new Mega(link, Log);
         if (!target.Send(count + 3, 0x14, 0, count, 0x20).Skip(2).Take(count).SequenceEqual(start))
             throw new IOException("Could not confirm a bootloader reset. Check automatic reset wiring.");
+        Record("Bootloader reset confirmed. Checking board stability with recovery read 2/2");
         Image second = target.Capture(true);
         if (!first.Matches(second))
             throw new IOException("Board contents changed between recovery reads.");
@@ -255,13 +292,16 @@ internal sealed class Mega
         // An interrupted page can leave the entire application blank. The saved
         // application must still be valid, even in that case.
         Console.WriteLine("Restoring the previous firmware and EEPROM. Keep USB connected.");
+        Record("Recovery reads agree. Configuration, bootloader and unattempted pages match");
         target.RestoreContents(second, saved);
+        Record("Final independent read of all flash and EEPROM");
         if (!target.Capture(true).Matches(saved))
             throw new IOException("Final recovery read differs from the original backup.");
+        Record("Restore verified. Flash and EEPROM match the pre-upload backup");
         target.LeaveAfterVerification();
     }
 
-    void WriteFlash(byte[] current, byte[] expected)
+    void WriteFlash(byte[] current, byte[] expected, string operation)
     {
         // The stock erase cursor advances independently of LOAD_ADDRESS
         // and stops 8 KiB short of the boot section. Never write either area.
@@ -269,10 +309,13 @@ internal sealed class Mega
             throw new IOException("Upper application or boot bytes differ. USB programming is unsafe.");
         int last = EraseEnd - 1;
         while (last >= 0 && current[last] == expected[last]) --last;
+        int pages = (last + 256) / 256;
+        Record(operation + " flash pages=" + pages + " pageBytes=256" +
+            (pages == 0 ? " unchanged, skipping writes" : " starting at 0x00000"));
         for (int offset = 0; offset <= last; offset += 256)
             Program(true, expected, offset, 256);
-        if (!Read(true, false).SequenceEqual(expected))
-            throw new IOException("Flash verification failed. EEPROM was not written.");
+        Record("Flash pages acknowledged=" + pages + ". Verifying full flash");
+        Verify(true, expected, "Flash verification failed. EEPROM was not written.");
     }
 
     public void Restore(Image current, Image saved)
@@ -284,16 +327,25 @@ internal sealed class Mega
 
     void RestoreContents(Image current, Image saved)
     {
-        WriteFlash(current.Flash, saved.Flash);
+        WriteFlash(current.Flash, saved.Flash, "Restore");
+        Record("Restoring changed EEPROM blocks");
+        int blocks = 0;
         for (int offset = 0; offset < EepromSize; offset += 32)
             if (!current.Eeprom.Skip(offset).Take(32).SequenceEqual(saved.Eeprom.Skip(offset).Take(32)))
+            {
                 Program(false, saved.Eeprom, offset, 32);
+                blocks++;
+            }
+        Record("EEPROM blocks acknowledged=" + blocks + " blockBytes=32. Verifying full EEPROM");
         Thread.Sleep(30); // The last EEPROM write may still be completing.
-        if (!Read(false, false).SequenceEqual(saved.Eeprom))
-            throw new IOException("EEPROM verification failed.");
+        Verify(false, saved.Eeprom, "EEPROM verification failed.");
     }
 
-    public void Leave() { Send(2, 0x11, 1, 1); }
+    public void Leave()
+    {
+        Send(2, 0x11, 1, 1);
+        Record("Bootloader acknowledged the restart request");
+    }
 
     public bool LeaveAfterVerification()
     {
@@ -301,6 +353,7 @@ internal sealed class Mega
         try { Leave(); return true; }
         catch (Exception ex)
         {
+            Record("Restart unconfirmed after memory verification. " + ex.Message);
             Console.Error.WriteLine("Memory verified. Restart unconfirmed. Check the isolated board. " + ex.Message);
             return false;
         }

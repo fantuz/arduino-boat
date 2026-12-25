@@ -12,6 +12,8 @@ For offline use, extract the whole ZIP and open `WindBridge05-simulator.html`. K
 
 **Every physical upload backs up flash and EEPROM first.** After confirmation, `Upload.cmd` verifies a fresh backup under `%USERPROFILE%\WindBridge-Backups`. A failed backup blocks the upload. If programming or verification fails after writing starts, the tool tries once to restore and verify both memories from that exact backup. Keep USB connected until it reports the result. A broken connection or power loss can prevent recovery. See the [recovery guide](docs/firmware-recovery.md#automatic-recovery-after-a-failed-upload) for the result codes and manual steps.
 
+**To review an upload**, open [`operation.log`](docs/firmware-recovery.md#read-the-operation-log) in the backup folder printed on screen. It records both verification passes, the upload result and any automatic recovery. Keep it with the private backup.
+
 **To upload by USB**, read `Arduino/START.html` or the [offline upload guide](docs/lcd05.md#upload-to-the-mega-2560-by-usb). Try `.\Upload.cmd test` without a board first. A real upload replaces the running sketch. Use a spare Mega and keep the original box disconnected until identified and preserved. The kit includes AVRDUDE and signed Arduino, Genuino and WCH CH340/CH341 driver packages. Installing a missing driver may require administrator approval.
 
 [Download v0.5 branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.5.zip) · [Setup and tests](docs/windbridge05.md) · [Wiring guide](docs/wiring05.md) · [12-page wiring PDF](docs/wiring05/windbridge05.pdf) · [Pre-power checklist](docs/wiring05/checklist.png)
