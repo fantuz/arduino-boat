@@ -58,10 +58,12 @@ Use `Backup.cmd` to save just the current board. Copy the dated folder to a priv
 
 1. With power off, disconnect shields, the boat supply, external loads and buses. Leave RX0/TX0 free. Use USB power alone and a USB data cable on the bench.
 2. Open Device Manager → **Ports (COM & LPT)**. Compare the list before and after connecting the spare Mega. Close serial monitors and release browser serial connections.
-3. Double-click **Upload.cmd** or use the appropriate command above. Enter the identified port, for example `COM7`, then type `UPLOAD COM7` with that same port to confirm both backup and programming. Press Enter without typing to cancel.
-4. Keep USB connected during both reads. When **Backup verified** appears, programming continues automatically. Wait for **Upload verified on the Mega 2560**. Keep the printed backup path and check operation on the bench before connecting any field equipment. Leave the board isolated after an interrupted or failed write.
+3. Double-click **Upload.cmd** or use the appropriate command above. Enter the identified port, for example `COM7`, then type `UPLOAD COM7` to authorize backup, upload and one automatic restore if programming or verification fails. Press Enter without typing to cancel.
+4. Keep USB connected until the command finishes. **Backup verified** starts programming automatically. **Upload verified on the Mega 2560** confirms the new image. Save the printed backup path and check operation on the bench before connecting any field equipment.
 
-The [launcher](../tools/lcd05/Upload.cmd) uses AVRDUDE 8.0-arduino.1 on a virtual Mega to compare the compiled HEX and binary. The [Windows recovery utility](../tools/lcd05/recovery/Mega.cs) keeps one USB connection at 115200 baud for backup, upload and verification. It accepts sketch images ending below `0x3C000`, writes only application pages and verifies flash and unchanged EEPROM before releasing the board. Upload issues no bootloader, fuse or EEPROM writes. The virtual test cannot check a cable, driver or bootloader.
+If writing starts and the upload fails, both profiles use the verified backup from that attempt to restore the previous firmware and EEPROM on the same USB connection. **Exit 3** means the previous contents were verified. **Exit 4** means recovery is unconfirmed. Keep the board isolated and follow the [recovery guide](firmware-recovery.md#automatic-recovery-after-a-failed-upload) before any further writes.
+
+The [launcher](../tools/lcd05/Upload.cmd) uses AVRDUDE 8.0-arduino.1 on a virtual Mega to compare the compiled HEX and binary. The [Windows recovery utility](../tools/lcd05/recovery/Mega.cs) keeps one USB connection at 115200 baud for backup, upload and verification. Normal uploads write only application pages below `0x3C000` and verify flash and unchanged EEPROM. Recovery can write changed EEPROM blocks. Neither operation writes the bootloader, fuses or lock bits. The virtual test cannot check a cable, driver or bootloader.
 
 ### If Windows does not show a COM port
 

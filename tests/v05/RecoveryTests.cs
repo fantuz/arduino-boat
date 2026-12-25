@@ -164,6 +164,7 @@ internal static class RecoveryTests
                 verified = true;
             };
             new Mega(board).BackupAndUpload(folder, application);
+            Check(board.Resets == attempt, "Unexpected reset during successful upload");
             Check(verified, "Missing fresh backup before first flash command");
             var original = Image.Load(folder);
             Check(original.Flash.SequenceEqual(before) && original.Eeprom.SequenceEqual(settings),
@@ -178,7 +179,7 @@ internal static class RecoveryTests
         board.Reset();
         board.BeforeFirstFlashWrite = () => { throw new Exception("Write attempted after backup failure"); };
         application[321] = 3;
-        int writes = board.FlashWrites;
+        int writes = board.FlashWrites, resets = board.Resets;
         string prior = Path.Combine(root, "before upload 2");
         ExpectStop("reused backup", () => new Mega(board).BackupAndUpload(prior, application));
         string occupied = Path.Combine(root, "occupied");
@@ -205,14 +206,80 @@ internal static class RecoveryTests
         application.CopyTo(oversized, 0);
         ExpectStop("unsafe flash range", () => new Mega(board).BackupAndUpload(prior + "-large", oversized));
         Check(board.FlashWrites == writes && board.EepromWrites == 0, "Backup refusal allowed a write");
+        Check(board.Resets == resets, "Preflight failure triggered rollback");
+    }
 
-        board.BeforeFirstFlashWrite = null;
-        board.CorruptFlashWrite = true;
-        var intact = (byte[])board.Flash.Clone();
-        string failed = Path.Combine(root, "bad write");
-        ExpectStop("upload verification", () => new Mega(board).BackupAndUpload(failed, application));
-        Check(board.FlashWrites > writes && board.EepromWrites == 0, "Missing upload verification");
-        Check(Image.Load(failed).Flash.SequenceEqual(intact), "Write failure lost the original firmware");
+    static void LostReply() { throw new TimeoutException("Lost flash acknowledgement"); }
+
+    static void UploadFault(byte[] boot, string root, string fault, Action<SimulatedMega, string> inject,
+        bool restored = false, int flashWrites = 1, int eepromWrites = 0)
+    {
+        string folder = Path.Combine(root, fault);
+        var board = Fixture(boot);
+        var device = new Mega(board);
+        Image original = device.Capture(false);
+        var application = new byte[322]; // Failure on page one or verification after both.
+        application[0] = 0x0c;
+        application[1] = 0x94;
+        board.AfterFirstFlashWrite = () => inject(board, folder);
+        try { device.BackupAndUpload(folder, application); }
+        catch (UploadFailure failure)
+        {
+            Check(failure.Restored == restored && failure.Folder == folder, fault + ": wrong outcome");
+            Check(board.FlashWrites == flashWrites && board.EepromWrites == eepromWrites,
+                fault + ": unsafe write count");
+            Check(board.Resets <= 2 && board.Leaves == (restored ? 1 : 0), fault + ": unsafe retry or reboot");
+            if (flashWrites > 1)
+            {
+                var disk = Image.Load(folder);
+                Check(disk.Flash.SequenceEqual(original.Flash) && disk.Eeprom.SequenceEqual(original.Eeprom),
+                    fault + ": lost original backup");
+            }
+            if (restored) Match(board, original);
+            return;
+        }
+        throw new Exception("Failed upload reported success: " + fault);
+    }
+
+    static void Rollback(byte[] boot, string root)
+    {
+        UploadFault(boot, root, "lost reply", (b, f) => LostReply(), restored: true, flashWrites: 2);
+        UploadFault(boot, root, "lost restart after recovery", (b, f) => {
+            b.LoseLeaveReply = true;
+            LostReply();
+        }, restored: true, flashWrites: 2);
+        UploadFault(boot, root, "bad readback", (b, f) => b.CorruptNextFlashRead = true,
+            restored: true, flashWrites: 4);
+        UploadFault(boot, root, "settings changed", (b, f) => { b.Eeprom[0] ^= 1; b.Eeprom[4095] ^= 1; },
+            restored: true, flashWrites: 4, eepromWrites: 2);
+        UploadFault(boot, root, "USB disconnected", (b, f) => { b.Disconnected = true; LostReply(); });
+        UploadFault(boot, root, "ignored reset", (b, f) => { b.IgnoreReset = true; LostReply(); });
+        UploadFault(boot, root, "changed target", (b, f) => { b.Signature[2] ^= 1; LostReply(); });
+        UploadFault(boot, root, "unstable recovery reads", (b, f) => { b.UnstableEeprom = true; LostReply(); });
+        UploadFault(boot, root, "unattempted page changed", (b, f) => { b.Flash[256] ^= 1; LostReply(); });
+        UploadFault(boot, root, "damaged backup", (b, f) => {
+            File.WriteAllBytes(Path.Combine(f, "flash.bin"), new byte[1]);
+            LostReply();
+        });
+        // A replacement can pass every file checksum yet belong to a different session.
+        UploadFault(boot, root, "substituted backup", (b, f) => {
+            var other = Fixture(boot);
+            other.Eeprom[77] ^= 1;
+            Image.Save(new Mega(other), f + "-other");
+            foreach (string name in new[] { "eeprom.bin", "manifest.txt" })
+                File.Copy(Path.Combine(f + "-other", name), Path.Combine(f, name), true);
+            LostReply();
+        });
+        UploadFault(boot, root, "persistent flash failure", (b, f) => b.CorruptFlashWrite = true,
+            flashWrites: 4);
+        UploadFault(boot, root, "persistent EEPROM failure", (b, f) => {
+            b.Eeprom[4095] ^= 1;
+            b.CorruptEepromWrite = true;
+        }, flashWrites: 4, eepromWrites: 1);
+        UploadFault(boot, root, "final check failed", (b, f) => {
+            b.DuringSecondRead = () => { if (b.FlashWrites > 1) b.Eeprom[4095] ^= 1; };
+            LostReply();
+        }, flashWrites: 2);
     }
 
     public static void Main(string[] args)
@@ -224,7 +291,8 @@ internal static class RecoveryTests
         Refusals(boot);
         BackupFiles(boot, Path.Combine(Path.GetDirectoryName(args[0]), "test backup"));
         UploadGate(boot, Path.Combine(Path.GetDirectoryName(args[0]), "uploads"));
-        Console.WriteLine("Verified fresh flash and EEPROM backup before upload and no writes on failure.");
+        Rollback(boot, Path.Combine(Path.GetDirectoryName(args[0]), "rollback"));
+        Console.WriteLine("Verified preflight refusals, single rollback, and recovery failure handling.");
         Console.WriteLine("Mega frame, backup, flash and EEPROM round trips and refusal tests passed.");
     }
 }

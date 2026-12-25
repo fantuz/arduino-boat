@@ -48,6 +48,9 @@ echo Confirm the isolated Mega's USB port in Device Manager.
 echo A fresh verified backup of firmware and EEPROM is required before writing.
 "%WB_RECOVERY%" upload %MODE%
 if "%ERRORLEVEL%"=="2" goto cancelled
+if "%ERRORLEVEL%"=="3" goto restored
+if "%ERRORLEVEL%"=="4" goto unconfirmed
+if "%ERRORLEVEL%"=="5" goto restart
 if not "%ERRORLEVEL%"=="0" goto failed
 set "RESULT=0"
 goto done
@@ -70,6 +73,20 @@ goto done
 :cancelled
 echo Cancelled. No physical upload was started.
 set "RESULT=2"
+goto done
+:restored
+echo Upload failed. The previous firmware and EEPROM were verified after recovery.
+echo Check the isolated board before reconnecting anything.
+set "RESULT=3"
+goto done
+:unconfirmed
+echo Recovery unconfirmed. Do not retry the upload. See Arduino\START.html.
+echo Keep the board isolated and preserve the printed backup folder.
+set "RESULT=4"
+goto done
+:restart
+echo Upload verified, restart unconfirmed. Check the isolated board.
+set "RESULT=5"
 goto done
 :failed
 echo Upload stopped. See the messages above and Arduino\START.html.

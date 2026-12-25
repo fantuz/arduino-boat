@@ -32,9 +32,27 @@ Both `Upload.cmd` and `Upload.cmd listener` require a fresh backup. After the bu
 
 The tool creates a unique dated `before-upload` folder under `%USERPROFILE%\WindBridge-Backups`. It reads flash and EEPROM twice, compares the results, checks bootloader compatibility and flushes the files to disk. It then reopens the files and verifies the sizes, SHA-256 checksums and contents against the original capture. A successful check starts programming automatically. A failure stops the upload before any flash or EEPROM write. Older backups never satisfy this requirement.
 
-After programming, the tool verifies the complete flash and confirms that EEPROM still matches the backup before allowing the sketch to start. **Backup verified** means the original data was saved. Wait for **Upload verified on the Mega 2560** before disconnecting. If programming or read-back fails, keep the board isolated and preserve the backup. There is no automatic rollback.
+After programming, the tool verifies the complete flash and confirms that EEPROM still matches the backup before allowing the sketch to start. **Backup verified** means the original data was saved. Keep USB connected until the command finishes, including any recovery.
 
 Uniform application flash, including an entirely blank application, cannot pass the existing recovery checks. An erased EEPROM is allowed. If the tool cannot create or verify the backup, check available storage, permissions, cable and board compatibility. Do not use a different uploader to bypass the failure. The virtual `Upload.cmd test` modes never open a port or make a board backup.
+
+### Automatic recovery after a failed upload
+
+Confirming `UPLOAD COM7` also authorizes **one automatic restore** if a flash write was attempted and programming or read-back fails. A missing reply can mean a page was already written. Both upload profiles use the same safeguards. A cancelled operation, failed backup or virtual test never starts recovery.
+
+1. The utility reopens this attempt’s `before-upload` files and compares both memories, the fuse and the lock byte with the verified copy held in memory. It never chooses another folder.
+2. It keeps the original USB connection open, checks the processor and stock bootloader again and compares two full reads. Flash outside the attempted pages must still match. The loader has a separate erase counter, so the utility also checks that a reset actually returned the read address to zero before writing.
+3. It restores the original application pages and verifies all flash, then repairs changed EEPROM blocks. A final independent read must match every saved flash and EEPROM byte. Allow several minutes and keep the board isolated.
+
+| Exit code | What to do |
+| --- | --- |
+| 0 | The selected upload or virtual test passed. Check the physical board on the bench before reconnecting it. |
+| 1 or 2 | Check the reported error, cancellation or command usage. Resolve the cause before starting again. |
+| 3 | **Previous firmware and EEPROM restored and verified.** The upload failed. This confirms memory contents only. Keep the backup and check that the old sketch starts on the bench. |
+| 4 | **Automatic restore unconfirmed.** Leave the board isolated. Preserve the printed folder and follow the manual checks below. |
+| 5 | The new image passed verification but the restart reply was lost. Check the board on the bench. A missing reply at this stage does not trigger another write. |
+
+A power cut, disconnected cable, stopped process, damaged backup or failed reset can leave the board partly programmed. The utility never reconnects automatically or retries the upload. Check the printed folder with `.\Restore.cmd check` on the PC. Only after confirming the physical board, resolving the fault and verifying the files should you consider `Restore.cmd`. Manual restore requires a readable, nonuniform application on the target so it can save its own backup. If the application is blank or any check fails, keep the board and files intact for qualified recovery.
 
 ### Separate backup and restore
 
@@ -59,7 +77,7 @@ Extract the entire ZIP. Open `Arduino/START.html` for the offline instructions. 
 - The stock bootloader [doubles the supplied address for EEPROM reads](https://github.com/arduino/ArduinoCore-avr/issues/23). Ordinary page reads can silently skip data. The first pass streams from zero. The second pass reloads each block at half its byte offset. Both results must match. The EEPROM write handler uses byte offsets. An all-erased EEPROM can be legitimate.
 - The restore check requires the exact erased-byte-padded [Arduino AVR Boards 1.8.8 Mega bootloader image](https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/bootloaders/stk500v2/stk500boot_v2_mega2560.hex), high fuse `D8` and the stock low six lock bits `0F`. A readable but unfamiliar image can leave raw files for diagnosis. Do not rely on them for recovery. Some older loaders ignore EEPROM writes. If unsupported, keep the board intact and arrange a qualified read-only ISP backup.
 - The [stock erase counter](https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/bootloaders/stk500v2/stk500boot.c#L974-L1074) advances from zero independently of the write address and stops at `0x3C000`. Restore writes complete 256-byte pages from zero through the last difference below that limit. It refuses any difference in `0x3C000–0x3DFFF` or the bootloader at `0x3E000–0x3FFFF`. It never issues chip erase, bootloader, fuse or lock writes.
-- The [recovery tests](../tests/v05/RecoveryTests.cs) use a [simulated bootloader](../tests/v05/SimulatedMega.cs). They exercise high addresses, erased space, damaged files, incorrect targets and verification errors. The physical serial link, power supply and original hardware still require a bench test.
+- The [recovery tests](../tests/v05/RecoveryTests.cs) use a [simulated bootloader](../tests/v05/SimulatedMega.cs). They cover lost replies, changed settings, flash and EEPROM verification errors, a missing reset, a disconnected board and damaged or substituted backups. The physical serial link, power supply and original hardware still require a bench test.
 
 ## Optional flash backup for two stock boards only
 

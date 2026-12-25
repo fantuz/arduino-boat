@@ -6,10 +6,11 @@ using System.IO;
 internal sealed class SimulatedMega : ILink
 {
     public readonly byte[] Flash = new byte[262144], Eeprom = new byte[4096];
-    public int FlashWrites, EepromWrites;
-    public Action BeforeFirstFlashWrite;
+    public int FlashWrites, EepromWrites, Resets, Leaves;
+    public Action BeforeFirstFlashWrite, AfterFirstFlashWrite;
     public Action DuringSecondRead;
     public bool CorruptChecksum, CorruptFlashWrite, CorruptEepromWrite, UnstableEeprom;
+    public bool CorruptNextFlashRead, IgnoreReset, Disconnected, LoseLeaveReply;
     public byte HighFuse = 0xd8, LockBits = 0xcf;
     public readonly byte[] Signature = { 0x1e, 0x98, 0x01 };
     int address, eraseAddress;
@@ -21,7 +22,12 @@ internal sealed class SimulatedMega : ILink
         seed.NextBytes(Eeprom);
     }
 
-    public void Reset() { address = eraseAddress = 0; }
+    public void Reset()
+    {
+        Resets++;
+        if (Disconnected) throw new IOException("Simulated USB disconnect");
+        if (!IgnoreReset) address = eraseAddress = 0;
+    }
     public void Dispose() { }
 
     static void Require(bool ok, string message)
@@ -38,6 +44,7 @@ internal sealed class SimulatedMega : ILink
 
     public byte[] Exchange(byte[] frame)
     {
+        if (Disconnected) throw new IOException("Simulated USB disconnect");
         Require(frame.Length >= 7 && frame[0] == 0x1b && frame[4] == 0x0e &&
             frame.Length == 6 + 256 * frame[2] + frame[3] && frame.Length <= 291 &&
             Checksum(frame) == 0, "invalid frame or checksum");
@@ -65,7 +72,10 @@ internal sealed class SimulatedMega : ILink
             case 0x01: // SIGN_ON
                 return new byte[] { op, 0, 8, 65, 86, 82, 73, 83, 80, 95, 50 };
             case 0x10: // ENTER_PROGMODE_ISP
+                break;
             case 0x11: // LEAVE_PROGMODE_ISP
+                Leaves++;
+                if (LoseLeaveReply) throw new TimeoutException("Lost restart acknowledgement");
                 break;
             case 0x1b:
                 Require(cmd.Length >= 5 && cmd[4] < 3, "bad signature index");
@@ -91,6 +101,11 @@ internal sealed class SimulatedMega : ILink
                 result[0] = op;
                 Array.Copy(memory, address, result, 2, size);
                 if (UnstableEeprom && op == 0x16 && size == 64) result[2] ^= 1;
+                if (CorruptNextFlashRead && op == 0x14)
+                {
+                    result[2] ^= 1;
+                    CorruptNextFlashRead = false;
+                }
                 address += size;
                 return result;
             case 0x13:
@@ -106,6 +121,8 @@ internal sealed class SimulatedMega : ILink
                 for (int i = 0; i < size; i++) Flash[address++] &= cmd[10 + i];
                 if (CorruptFlashWrite) Flash[address - 1] ^= 1;
                 FlashWrites++;
+                // A timeout here loses the response after the page was programmed.
+                if (FlashWrites == 1 && AfterFirstFlashWrite != null) AfterFirstFlashWrite();
                 break;
             case 0x15:
                 // Writes halve the loaded address and advance two per byte.

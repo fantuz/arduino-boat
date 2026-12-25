@@ -8,6 +8,7 @@ using System.Threading;
 
 internal interface ILink : IDisposable
 {
+    void Reset();
     byte[] Exchange(byte[] frame);
 }
 
@@ -23,15 +24,25 @@ internal sealed class UsbLink : ILink
         {
             port.ReadTimeout = port.WriteTimeout = 2200;
             port.Open();
-            // Same reset pulse as AVRDUDE's wiring programmer.
-            Thread.Sleep(50);
-            port.DtrEnable = port.RtsEnable = true;
-            Thread.Sleep(1);
-            port.DtrEnable = port.RtsEnable = false;
-            Thread.Sleep(120);
-            port.DiscardInBuffer();
+            Reset();
         }
         catch { port.Dispose(); throw; }
+    }
+
+    public void Reset()
+    {
+        // Never reopen a COM number after an error. It could be a different board.
+        if (!port.IsOpen) throw new IOException("The original USB connection was lost.");
+        port.DiscardOutBuffer();
+        port.DiscardInBuffer();
+        // Same reset pulse as AVRDUDE's wiring programmer.
+        Thread.Sleep(50);
+        port.DtrEnable = port.RtsEnable = true;
+        Thread.Sleep(1);
+        port.DtrEnable = port.RtsEnable = false;
+        Thread.Sleep(120);
+        port.DiscardInBuffer();
+        idle.Restart();
     }
 
     void Read(byte[] buffer, int start, int end)
@@ -60,7 +71,15 @@ internal sealed class UsbLink : ILink
         return reply;
     }
 
-    public void Dispose() { port.Dispose(); }
+    public void Dispose()
+    {
+        try { port.Dispose(); }
+        catch (IOException ex)
+        {
+            // Unplugging USB can also fail the final flush. Preserve the upload result.
+            Console.Error.WriteLine("USB close failed. " + ex.Message);
+        }
+    }
 }
 
 internal sealed class Mega
@@ -71,6 +90,7 @@ internal sealed class Mega
     public const int BootStart = 0x3e000, EraseEnd = 0x3c000;
     public readonly byte HighFuse, Locks;
     public bool WriteStarted { get; private set; }
+    int attemptedEnd;
 
     public Mega(ILink connection)
     {
@@ -155,6 +175,8 @@ internal sealed class Mega
         request[1] = (byte)(count >> 8);
         request[2] = (byte)(count & 255);
         Array.Copy(data, offset, request, 10, count);
+        // A missing reply does not mean the page was left untouched.
+        if (flash) attemptedEnd = offset + count;
         WriteStarted = true;
         Send(2, request);
     }
@@ -179,9 +201,64 @@ internal sealed class Mega
         for (int i = application.Length; i % 256 != 0; ++i) expected[i] = 0xff;
 
         Console.WriteLine("Programming the sketch and checking flash and EEPROM. Keep USB connected.");
-        WriteFlash(current.Flash, expected);
-        if (!Read(false, false).SequenceEqual(current.Eeprom))
-            throw new IOException("EEPROM differs from the pre-upload backup.");
+        try
+        {
+            WriteFlash(current.Flash, expected);
+            if (!Read(false, false).SequenceEqual(current.Eeprom))
+                throw new IOException("EEPROM differs from the pre-upload backup.");
+        }
+        catch (Exception failure)
+        {
+            if (!WriteStarted) throw;
+            Console.Error.WriteLine("Upload failed. Attempting one automatic restore. Keep USB connected.");
+            Exception recoveryError = null;
+            try { RollBack(folder, current); }
+            catch (Exception error) { recoveryError = error; }
+            throw new UploadFailure(folder, failure, recoveryError);
+        }
+    }
+
+    void RollBack(string folder, Image original)
+    {
+        // Only the exact snapshot verified for this upload may authorize recovery.
+        Image saved = Image.Load(folder);
+        saved.RequireRestorable();
+        if (!saved.Matches(original))
+            throw new IOException("Backup changed since this upload started.");
+
+        link.Reset();
+        var probe = new Mega(link);
+        Image first = probe.Capture(false);
+        first.RequireStockConfiguration();
+        if (probe.HighFuse != HighFuse || probe.Locks != Locks ||
+            !first.Flash.Skip(attemptedEnd).SequenceEqual(saved.Flash.Skip(attemptedEnd)))
+            throw new IOException("Board configuration or flash outside the attempted pages changed.");
+
+        // The stock loader initializes both address and eraseAddress on reset.
+        // SIGN_ON alone does not reset the erase cursor. Park the read cursor at
+        // distinct boot bytes and require it to return to zero without a LOAD.
+        const int count = 32;
+        var start = first.Flash.Take(count).ToArray();
+        int marker = BootStart;
+        while (marker <= FlashSize - count && first.Flash.Skip(marker).Take(count).SequenceEqual(start))
+            marker += count;
+        if (marker > FlashSize - count) throw new IOException("No distinct reset marker.");
+        probe.Load(marker / 2);
+        link.Reset();
+        var target = new Mega(link);
+        if (!target.Send(count + 3, 0x14, 0, count, 0x20).Skip(2).Take(count).SequenceEqual(start))
+            throw new IOException("Could not confirm a bootloader reset. Check automatic reset wiring.");
+        Image second = target.Capture(true);
+        if (!first.Matches(second))
+            throw new IOException("Board contents changed between recovery reads.");
+
+        // An interrupted page can leave the entire application blank. The saved
+        // application must still be valid, even in that case.
+        Console.WriteLine("Restoring the previous firmware and EEPROM. Keep USB connected.");
+        target.RestoreContents(second, saved);
+        if (!target.Capture(true).Matches(saved))
+            throw new IOException("Final recovery read differs from the original backup.");
+        target.LeaveAfterVerification();
     }
 
     void WriteFlash(byte[] current, byte[] expected)
@@ -202,6 +279,11 @@ internal sealed class Mega
     {
         current.RequireRestorable();
         saved.RequireRestorable();
+        RestoreContents(current, saved);
+    }
+
+    void RestoreContents(Image current, Image saved)
+    {
         WriteFlash(current.Flash, saved.Flash);
         for (int offset = 0; offset < EepromSize; offset += 32)
             if (!current.Eeprom.Skip(offset).Take(32).SequenceEqual(saved.Eeprom.Skip(offset).Take(32)))
@@ -212,4 +294,15 @@ internal sealed class Mega
     }
 
     public void Leave() { Send(2, 0x11, 1, 1); }
+
+    public bool LeaveAfterVerification()
+    {
+        // A lost LEAVE reply can mean the verified sketch has already started.
+        try { Leave(); return true; }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Memory verified. Restart unconfirmed. Check the isolated board. " + ex.Message);
+            return false;
+        }
+    }
 }

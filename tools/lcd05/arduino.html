@@ -30,7 +30,7 @@ aside{background:#fff2d8;border-left:4px solid #b34d12;padding:.9em 1.1em}
 <li>In File Explorer, go up one level from this guide. Double-click <strong>Compile.cmd</strong> to build the sketch as saved. The first build can take a minute.</li>
 <li>Wait for <strong>Compiled successfully</strong>. Find the firmware in <code>Build\sketch\WindBridge05.ino.hex</code>. Press a key to close the window.</li>
 </ol>
-<aside><strong>Every physical upload requires a fresh, verified backup.</strong> After confirmation, <code>Upload.cmd</code> saves the current sketch and EEPROM, verifies the files and then programs the same board. If backup verification fails, the upload stops before writing. Compiling and virtual tests leave the board untouched.</aside>
+<aside><strong>Every physical upload requires a fresh, verified backup.</strong> If backup verification fails, the upload stops before writing. If programming or read-back fails after writing starts, <code>Upload.cmd</code> tries to <a href="#recovery">restore the previous firmware and EEPROM</a>. Keep USB connected until the command finishes.</aside>
 <h2 id="backup">Save the original firmware and EEPROM</h2>
 <p>Only proceed on an identified ATmega2560 with its stock bootloader. Opening USB resets the board and can restart its sketch. If live state matters, leave it alone. For the original 2021 box, use <strong>Backup.cmd</strong> first if you want to keep a second copy on another disk before any programming.</p>
 <ol>
@@ -48,7 +48,7 @@ aside{background:#fff2d8;border-left:4px solid #b34d12;padding:.9em 1.1em}
 <li>Enter the correct port and type <code>RESTORE COM7</code> using that port. A blank answer cancels. The tool saves a new <code>before-restore</code> backup and checks the target before writing.</li>
 <li>Keep power stable until <strong>Restore verified</strong> appears. The tool checks flash before writing EEPROM, then reads settings back. Test the isolated board before reconnecting anything.</li>
 </ol>
-<p>The bootloader, fuses and locks are never written. The tool stops if the upper 8 KiB of the application differs because the stock USB bootloader cannot reliably erase that region. If interrupted, leave the board isolated, keep both backups and investigate before retrying. There is no automatic rollback.</p>
+<p>The bootloader, fuses and locks are never written. The tool stops if the upper 8 KiB of the application differs because the stock USB bootloader cannot reliably erase that region. If manual restore is interrupted, leave the board isolated, keep both backups and investigate before retrying. Manual restore never retries automatically.</p>
 <h2>Test the display and NMEA listener</h2>
 <p>In the folder containing <code>Compile.cmd</code>, open PowerShell. Run the second command to force the colour LCD, rotary encoder, motion input and NMEA listener without editing the sketch. The first command uses your saved settings.</p>
 <pre>.\Compile.cmd sketch
@@ -62,11 +62,18 @@ aside{background:#fff2d8;border-left:4px solid #b34d12;padding:.9em 1.1em}
 <li>Use an identified <strong>ATmega2560 with the stock USB bootloader</strong>. With power off, isolate it from vessel power, NMEA, CAN, RS-485, shields and loads. Leave RX0 and TX0 free. Use a USB data cable and USB power alone on the bench.</li>
 <li>In Windows Device Manager, check <strong>Ports (COM &amp; LPT)</strong> before and after plugging in the spare Mega. Identify its new port. Close serial monitors and disconnect any browser using the port. If the port is missing, see <a href="#drivers">USB drivers</a>.</li>
 <li>Double-click <strong>Upload.cmd</strong> for the saved sketch, or use <code>.\Upload.cmd listener</code> for the colour LCD and NMEA listener. Wait for the rebuild and virtual check.</li>
-<li>The list includes <em>all</em> serial devices. Enter the Mega’s port, for example <code>COM7</code>. Type <strong>UPLOAD COM7</strong> using your actual port to confirm both backup and upload. An empty answer cancels. If the port is uncertain, stop.</li>
+<li>The list includes <em>all</em> serial devices. Enter the Mega’s port, for example <code>COM7</code>. Type <strong>UPLOAD COM7</strong> using your actual port to confirm backup, upload and one automatic restore if the upload fails. An empty answer cancels. If the port is uncertain, stop.</li>
 <li>Keep USB connected. The tool reads flash and EEPROM twice, compares them and reopens the files to verify their checksums. Look for a new dated <code>before-upload</code> folder under <code>%USERPROFILE%\WindBridge-Backups</code>. A previous backup cannot replace this step.</li>
 <li>After <strong>Backup verified</strong>, programming proceeds automatically. Wait for <strong>Upload verified on the Mega 2560</strong>. The final check reads back flash and confirms the EEPROM still matches. Copy the backup to a private disk and check the sketch on the bench before reconnecting anything.</li>
 </ol>
-<p>AVRDUDE checks the HEX and binary on a virtual Mega. The recovery utility handles backup and programming on a single USB connection. It writes only the sketch pages. If programming or read-back fails, keep the board isolated and preserve the <code>before-upload</code> folder. There is no automatic rollback.</p>
+<h2 id="recovery">If the upload fails</h2>
+<p><strong>Keep USB connected and wait for the result.</strong> After a write attempt, a programming or verification error triggers one automatic restore. It can take several minutes. The utility checks that this upload’s backup is unchanged, verifies the bootloader reset on the same USB connection and checks the board twice. It restores the previous sketch and any changed EEPROM settings, then compares both memories with the backup.</p>
+<ul>
+<li><strong>Previous firmware and EEPROM restored and verified</strong> (exit 3). The upload failed. Keep the backup and test the previous sketch on the isolated board.</li>
+<li><strong>Automatic restore unconfirmed</strong> (exit 4). Keep the board isolated. Preserve the printed <code>before-upload</code> folder. Use <code>.\Restore.cmd check</code> to verify it. Confirm the board and resolve the fault before considering <a href="#backup">manual restore</a>. If a check fails, stop.</li>
+<li><strong>Upload verified, restart unconfirmed</strong> (exit 5). The new image passed verification. Check the board on the bench. A missing restart reply alone never triggers another write.</li>
+</ul>
+<p>Loss of power, a broken USB connection or closing the window may prevent recovery and leave a partial program. The tool never reconnects to another port or retries the upload. If the process stops without reporting a result, follow the exit 4 instructions.</p>
 <h2 id="drivers">USB drivers</h2>
 <p><strong>Already have a working COM port?</strong> Leave its driver in place. Windows normally supplies the USB serial driver for a standard Mega. No installer runs automatically. If there is no port, try another data cable first. In Device Manager, open the device’s <strong>Properties → Details → Hardware Ids</strong>.</p>
 <ul>

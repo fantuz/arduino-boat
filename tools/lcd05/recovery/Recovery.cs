@@ -30,12 +30,23 @@ internal sealed class Image
             return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
     }
 
-    public void RequireRestorable()
+    public bool Matches(Image other)
+    {
+        return highFuse == other.highFuse && locks == other.locks &&
+            Flash.SequenceEqual(other.Flash) && Eeprom.SequenceEqual(other.Eeprom);
+    }
+
+    public void RequireStockConfiguration()
     {
         if (Hash(Flash.Skip(Mega.BootStart).ToArray()) != Stock)
             throw new InvalidDataException("Unrecognized bootloader. Treat the EEPROM dump as unconfirmed.");
         if (highFuse != 0xd8 || (locks & 0x3f) != 0x0f)
             throw new InvalidDataException("This board does not have the expected Mega boot configuration.");
+    }
+
+    public void RequireRestorable()
+    {
+        RequireStockConfiguration();
         if (Flash.Take(Mega.BootStart).All(b => b == Flash[0]))
             throw new InvalidDataException("Uniform application data. Check the board and read path.");
     }
@@ -103,18 +114,32 @@ internal sealed class Image
         SaveNew(Path.Combine(folder, "eeprom.bin"), first.Eeprom);
         Console.WriteLine("Checking all addresses, pass 2 of 2...");
         Image second = device.Capture(true);
-        if (!first.Flash.SequenceEqual(second.Flash) || !first.Eeprom.SequenceEqual(second.Eeprom))
+        if (!first.Matches(second))
             throw new InvalidDataException("Reads differ. Incomplete backup. Do not upload.");
         first.RequireRestorable();
         string manifest = string.Join(Environment.NewLine, first.Manifest()) + Environment.NewLine;
         SaveNew(Path.Combine(folder, "manifest.txt"), System.Text.Encoding.ASCII.GetBytes(manifest));
         Image onDisk = Load(folder);
-        if (!first.Manifest().SequenceEqual(onDisk.Manifest()))
+        if (!first.Matches(onDisk))
             throw new IOException("Backup changed on disk.");
         onDisk.Describe();
         onDisk.RequireRestorable();
         Console.WriteLine("Backup verified. Keep the entire folder and make a second private copy.");
         return onDisk;
+    }
+}
+
+internal sealed class UploadFailure : IOException
+{
+    public readonly string Folder;
+    public readonly Exception RecoveryError;
+    public bool Restored { get { return RecoveryError == null; } }
+
+    public UploadFailure(string folder, Exception failure, Exception recoveryError)
+        : base(failure.Message, failure)
+    {
+        Folder = folder;
+        RecoveryError = recoveryError;
     }
 }
 
@@ -171,6 +196,8 @@ internal static class Recovery
                 Console.WriteLine("Validated {0} application: {1} bytes.", args[1], application.Length);
                 if (args[0] == "test-upload") return 0;
                 Console.WriteLine("UPLOAD replaces the current sketch only after verifying a fresh backup.");
+                Console.WriteLine("If programming or verification fails after writing starts, UPLOAD also");
+                Console.WriteLine("authorizes one attempt to restore the previous firmware and EEPROM.");
             }
             Console.WriteLine("Private backup location: " + Root);
             if (args[0] == "restore" || args[0] == "check")
@@ -211,6 +238,8 @@ internal static class Recovery
                 if (upload)
                 {
                     device.BackupAndUpload(dest, application);
+                    Console.WriteLine("Upload verified on the Mega 2560. Backup: " + dest);
+                    if (!device.LeaveAfterVerification()) return 5;
                 }
                 else
                 {
@@ -221,11 +250,24 @@ internal static class Recovery
                         device.Restore(current, saved);
                         Console.WriteLine("Restore verified. All flash and EEPROM bytes match.");
                     }
+                    device.Leave();
                 }
-                device.Leave();
-                if (upload) Console.WriteLine("Upload verified on the Mega 2560. Backup: " + dest);
             }
             return 0;
+        }
+        catch (UploadFailure ex)
+        {
+            Console.Error.WriteLine("Upload failed. " + ex.Message);
+            Console.Error.WriteLine("Keep this backup folder: " + ex.Folder);
+            if (ex.Restored)
+            {
+                Console.Error.WriteLine("Previous firmware and EEPROM restored and verified.");
+                return 3;
+            }
+            Console.Error.WriteLine("Automatic restore unconfirmed. " + ex.RecoveryError.Message);
+            Console.Error.WriteLine("Keep the board isolated. Check this backup with Restore.cmd check.");
+            Console.Error.WriteLine("Confirm the original board and resolve the fault before using Restore.cmd.");
+            return 4;
         }
         catch (OperationCanceledException)
         {
