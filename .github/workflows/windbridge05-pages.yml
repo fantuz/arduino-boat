@@ -43,6 +43,9 @@ jobs:
           package-manager-cache: false
 
       - name: Exercise the sketch and pin assignments on a virtual Mega
+        env:
+          # Use Clang for both the host checks and the WebAssembly build.
+          CXX: clang++
         run: python3 -B tests/v05/run.py
 
       - name: Compile the Mega sketch for WebAssembly and package the LCD
