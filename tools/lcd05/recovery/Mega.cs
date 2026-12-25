@@ -70,6 +70,7 @@ internal sealed class Mega
     public const int FlashSize = 262144, EepromSize = 4096;
     public const int BootStart = 0x3e000, EraseEnd = 0x3c000;
     public readonly byte HighFuse, Locks;
+    public bool WriteStarted { get; private set; }
 
     public Mega(ILink connection)
     {
@@ -154,24 +155,54 @@ internal sealed class Mega
         request[1] = (byte)(count >> 8);
         request[2] = (byte)(count & 255);
         Array.Copy(data, offset, request, 10, count);
+        WriteStarted = true;
         Send(2, request);
+    }
+
+    public static void ValidateApplication(byte[] application)
+    {
+        // The Mega build starts with the absolute JMP at reset. Reject empty,
+        // truncated, shifted or oversized images before opening a port.
+        if (application.Length < 256 || application.Length > EraseEnd ||
+            (application.Length & 1) != 0 || application[0] != 0x0c || application[1] != 0x94)
+            throw new InvalidDataException("Expected a Mega sketch starting at zero and fitting below 0x3C000.");
+    }
+
+    public void BackupAndUpload(string folder, byte[] application)
+    {
+        ValidateApplication(application);
+        // Keep this exact session open. An existing backup, failed read or
+        // failed on-disk check must never authorize a flash operation.
+        Image current = Image.Save(this, folder);
+        byte[] expected = (byte[])current.Flash.Clone();
+        application.CopyTo(expected, 0);
+        for (int i = application.Length; i % 256 != 0; ++i) expected[i] = 0xff;
+
+        Console.WriteLine("Programming the sketch and checking flash and EEPROM. Keep USB connected.");
+        WriteFlash(current.Flash, expected);
+        if (!Read(false, false).SequenceEqual(current.Eeprom))
+            throw new IOException("EEPROM differs from the pre-upload backup.");
+    }
+
+    void WriteFlash(byte[] current, byte[] expected)
+    {
+        // The stock erase cursor advances independently of LOAD_ADDRESS
+        // and stops 8 KiB short of the boot section. Never write either area.
+        if (!current.Skip(EraseEnd).SequenceEqual(expected.Skip(EraseEnd)))
+            throw new IOException("Upper application or boot bytes differ. USB programming is unsafe.");
+        int last = EraseEnd - 1;
+        while (last >= 0 && current[last] == expected[last]) --last;
+        for (int offset = 0; offset <= last; offset += 256)
+            Program(true, expected, offset, 256);
+        if (!Read(true, false).SequenceEqual(expected))
+            throw new IOException("Flash verification failed. EEPROM was not written.");
     }
 
     public void Restore(Image current, Image saved)
     {
         current.RequireRestorable();
         saved.RequireRestorable();
-        // The stock erase cursor advances independently of LOAD_ADDRESS
-        // and stops 8 KiB short of the boot section. Never write either area.
-        if (!current.Flash.Skip(EraseEnd).SequenceEqual(saved.Flash.Skip(EraseEnd)))
-            throw new IOException("Upper application or boot bytes differ. USB restore is unsafe.");
-        int last = EraseEnd - 1;
-        while (last >= 0 && current.Flash[last] == saved.Flash[last]) --last;
-        for (int offset = 0; offset <= last; offset += 256)
-            Program(true, saved.Flash, offset, 256);
-        if (!Read(true, false).SequenceEqual(saved.Flash))
-            throw new IOException("Flash verification failed. EEPROM was not written.");
-
+        WriteFlash(current.Flash, saved.Flash);
         for (int offset = 0; offset < EepromSize; offset += 32)
             if (!current.Eeprom.Skip(offset).Take(32).SequenceEqual(saved.Eeprom.Skip(offset).Take(32)))
                 Program(false, saved.Eeprom, offset, 32);

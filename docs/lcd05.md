@@ -41,7 +41,9 @@ Edit `WindBridge05/Profile.h` and `WindBridge05/Pins.h` in your working copy. Ke
 
 ## Back up the Mega before uploading
 
-Read the [recovery procedure and compatibility limits](firmware-recovery.md#offline-mega-2560-backup-and-restore) before connecting the original box. On a confirmed stock Mega 2560, `Backup.cmd` saves flash and EEPROM under `%USERPROFILE%\WindBridge-Backups`. Copy the dated folder to a private disk and run `.\Restore.cmd check` to verify the copy without accessing a port. `Restore.cmd` is a separate, confirmed operation that replaces both memories after saving the current board. See **Backup and restore** in `Arduino/START.html` when offline.
+Read the [recovery procedure and compatibility limits](firmware-recovery.md#offline-mega-2560-backup-and-restore) before connecting the original box. Both physical upload modes automatically save fresh flash and EEPROM copies under `%USERPROFILE%\WindBridge-Backups`. Each dated folder includes `before-upload` in its name. A failed check blocks programming. This includes unreadable or blank application flash, unsupported bootloaders and disk errors.
+
+Use `Backup.cmd` to save just the current board. Copy the dated folder to a private disk and run `.\Restore.cmd check` to verify the copy without accessing a port. `Restore.cmd` is a separate, confirmed operation that replaces both memories after saving the current board. See **Backup and restore** in `Arduino/START.html` when offline.
 
 ## Upload to the Mega 2560 by USB
 
@@ -51,15 +53,15 @@ Read the [recovery procedure and compatibility limits](firmware-recovery.md#offl
 | --- | --- |
 | `.\Upload.cmd test` | Rebuild the saved sketch and verify a virtual upload without opening a port |
 | `.\Upload.cmd test listener` | Same rehearsal with the colour LCD and NMEA listener |
-| `.\Upload.cmd` | Rebuild the saved sketch, check it virtually and ask before writing to a real board |
-| `.\Upload.cmd listener` | Same physical upload procedure for the listener profile |
+| `.\Upload.cmd` | Rebuild and check the saved sketch, confirm the port, verify a new backup and upload |
+| `.\Upload.cmd listener` | Same automatic backup and upload for the LCD and NMEA listener |
 
 1. With power off, disconnect shields, the boat supply, external loads and buses. Leave RX0/TX0 free. Use USB power alone and a USB data cable on the bench.
 2. Open Device Manager → **Ports (COM & LPT)**. Compare the list before and after connecting the spare Mega. Close serial monitors and release browser serial connections.
-3. Double-click **Upload.cmd** or use the appropriate command above. Enter the identified port, for example `COM7`, then type `UPLOAD COM7` with that same port. Press Enter without typing to cancel. The confirmation step uses Windows PowerShell.
-4. Keep USB connected until **Upload verified on the Mega 2560** appears. Check operation on the bench before connecting any field equipment. For errors, check the [port, cable and serial connections](https://support.arduino.cc/hc/en-us/articles/4401874331410--Error-avrdude-when-uploading). Leave the board isolated after an interrupted or failed write.
+3. Double-click **Upload.cmd** or use the appropriate command above. Enter the identified port, for example `COM7`, then type `UPLOAD COM7` with that same port to confirm both backup and programming. Press Enter without typing to cancel.
+4. Keep USB connected during both reads. When **Backup verified** appears, programming continues automatically. Wait for **Upload verified on the Mega 2560**. Keep the printed backup path and check operation on the bench before connecting any field equipment. Leave the board isolated after an interrupted or failed write.
 
-The [launcher](../tools/lcd05/Upload.cmd) uses AVRDUDE 8.0-arduino.1 with the [Mega 2560 settings](https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/boards.txt), wiring protocol and 115200 baud. It supplies only the sketch HEX, checks the device signature and keeps [automatic verification](https://avrdudes.github.io/avrdude/8.0/avrdude_4.html) enabled. It issues no bootloader, fuse or EEPROM writes. The virtual check cannot test a cable, driver or bootloader.
+The [launcher](../tools/lcd05/Upload.cmd) uses AVRDUDE 8.0-arduino.1 on a virtual Mega to compare the compiled HEX and binary. The [Windows recovery utility](../tools/lcd05/recovery/Mega.cs) keeps one USB connection at 115200 baud for backup, upload and verification. It accepts sketch images ending below `0x3C000`, writes only application pages and verifies flash and unchanged EEPROM before releasing the board. Upload issues no bootloader, fuse or EEPROM writes. The virtual test cannot check a cable, driver or bootloader.
 
 ### If Windows does not show a COM port
 

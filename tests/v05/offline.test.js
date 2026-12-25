@@ -62,7 +62,8 @@ async function test(browser, file) {
   assert.match(await build.locator("main").innerText(), /Upload\.cmd test listener/);
   assert.match(await build.locator("main").innerText(), /UPLOAD COM7/);
   assert.match(await build.locator("#backup").innerText(), /EEPROM/);
-  for (const text of ["BACKUP COM7", "RESTORE COM7", "Restore.cmd check", "WindBridge-Backups"]) {
+  for (const text of ["BACKUP COM7", "RESTORE COM7", "Restore.cmd check", "WindBridge-Backups",
+    "before-upload", "If backup verification fails"]) {
     assert.ok((await build.locator("main").innerText()).includes(text));
   }
   for (const name of ["Compile.cmd", "Upload.cmd", "Backup.cmd", "Restore.cmd",

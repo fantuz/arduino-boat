@@ -142,6 +142,79 @@ internal static class RecoveryTests
         Check(!File.Exists(Path.Combine(folder + "-partial", "manifest.txt")), "Incomplete capture accepted");
     }
 
+    static void UploadGate(byte[] boot, string root)
+    {
+        var board = Fixture(boot);
+        var application = new byte[322]; // Two pages with an erased tail.
+        application[0] = 0x0c;
+        application[1] = 0x94;
+        for (int attempt = 1; attempt <= 2; ++attempt)
+        {
+            board.Reset();
+            board.Eeprom[4095] ^= 1; // Settings changed between uploads.
+            application[321] = (byte)attempt;
+            var before = (byte[])board.Flash.Clone();
+            var settings = (byte[])board.Eeprom.Clone();
+            string folder = Path.Combine(root, "before upload " + attempt);
+            bool verified = false;
+            board.BeforeFirstFlashWrite = () => {
+                var disk = Image.Load(folder);
+                disk.RequireRestorable();
+                Match(board, disk);
+                verified = true;
+            };
+            new Mega(board).BackupAndUpload(folder, application);
+            Check(verified, "Missing fresh backup before first flash command");
+            var original = Image.Load(folder);
+            Check(original.Flash.SequenceEqual(before) && original.Eeprom.SequenceEqual(settings),
+                "Backup did not preserve pre-upload data");
+            application.CopyTo(before, 0);
+            for (int i = application.Length; i < 512; ++i) before[i] = 0xff;
+            Check(board.Flash.SequenceEqual(before), "Wrong application, page padding or untouched flash");
+            Check(board.EepromWrites == 0 && board.Eeprom.SequenceEqual(settings), "Upload changed EEPROM");
+        }
+
+        // A previous verified backup must never authorize a later upload.
+        board.Reset();
+        board.BeforeFirstFlashWrite = () => { throw new Exception("Write attempted after backup failure"); };
+        application[321] = 3;
+        int writes = board.FlashWrites;
+        string prior = Path.Combine(root, "before upload 2");
+        ExpectStop("reused backup", () => new Mega(board).BackupAndUpload(prior, application));
+        string occupied = Path.Combine(root, "occupied");
+        File.WriteAllText(occupied, "not a directory");
+        ExpectStop("unsavable destination", () => new Mega(board).BackupAndUpload(occupied, application));
+        string partial = Path.Combine(root, "partial");
+        board.UnstableEeprom = true;
+        ExpectStop("different EEPROM reads", () => new Mega(board).BackupAndUpload(partial, application));
+        Check(!File.Exists(Path.Combine(partial, "manifest.txt")), "Partial backup has a manifest");
+        board.UnstableEeprom = false;
+        string corrupted = Path.Combine(root, "disk corruption");
+        board.DuringSecondRead = () => {
+            string file = Path.Combine(corrupted, "eeprom.bin");
+            byte[] data = File.ReadAllBytes(file);
+            data[4095] ^= 1;
+            File.WriteAllBytes(file, data);
+        };
+        ExpectStop("on-disk mismatch", () => new Mega(board).BackupAndUpload(corrupted, application));
+        board.DuringSecondRead = null;
+        board.Flash[Mega.BootStart] ^= 1;
+        ExpectStop("unsupported loader", () => new Mega(board).BackupAndUpload(prior + "-old", application));
+        board.Flash[Mega.BootStart] ^= 1;
+        var oversized = new byte[Mega.EraseEnd + 2];
+        application.CopyTo(oversized, 0);
+        ExpectStop("unsafe flash range", () => new Mega(board).BackupAndUpload(prior + "-large", oversized));
+        Check(board.FlashWrites == writes && board.EepromWrites == 0, "Backup refusal allowed a write");
+
+        board.BeforeFirstFlashWrite = null;
+        board.CorruptFlashWrite = true;
+        var intact = (byte[])board.Flash.Clone();
+        string failed = Path.Combine(root, "bad write");
+        ExpectStop("upload verification", () => new Mega(board).BackupAndUpload(failed, application));
+        Check(board.FlashWrites > writes && board.EepromWrites == 0, "Missing upload verification");
+        Check(Image.Load(failed).Flash.SequenceEqual(intact), "Write failure lost the original firmware");
+    }
+
     public static void Main(string[] args)
     {
         byte[] boot = File.ReadAllBytes(args[0]);
@@ -150,6 +223,8 @@ internal static class RecoveryTests
         RoundTrip(boot, true);
         Refusals(boot);
         BackupFiles(boot, Path.Combine(Path.GetDirectoryName(args[0]), "test backup"));
+        UploadGate(boot, Path.Combine(Path.GetDirectoryName(args[0]), "uploads"));
+        Console.WriteLine("Verified fresh flash and EEPROM backup before upload and no writes on failure.");
         Console.WriteLine("Mega frame, backup, flash and EEPROM round trips and refusal tests passed.");
     }
 }

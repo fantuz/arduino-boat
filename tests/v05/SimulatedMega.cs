@@ -7,6 +7,8 @@ internal sealed class SimulatedMega : ILink
 {
     public readonly byte[] Flash = new byte[262144], Eeprom = new byte[4096];
     public int FlashWrites, EepromWrites;
+    public Action BeforeFirstFlashWrite;
+    public Action DuringSecondRead;
     public bool CorruptChecksum, CorruptFlashWrite, CorruptEepromWrite, UnstableEeprom;
     public byte HighFuse = 0xd8, LockBits = 0xcf;
     public readonly byte[] Signature = { 0x1e, 0x98, 0x01 };
@@ -80,6 +82,8 @@ internal sealed class SimulatedMega : ILink
                 break;
             case 0x14:
             case 0x16:
+                if (op == 0x16 && size == 64 && address == 0 && DuringSecondRead != null)
+                    DuringSecondRead();
                 byte[] memory = op == 0x14 ? Flash : Eeprom;
                 Require(size > 0 && size <= 256 && address + size <= memory.Length &&
                     (op != 0x14 || ((address | size) & 1) == 0), "invalid read");
@@ -90,6 +94,7 @@ internal sealed class SimulatedMega : ILink
                 address += size;
                 return result;
             case 0x13:
+                if (eraseAddress == 0 && BeforeFirstFlashWrite != null) BeforeFirstFlashWrite();
                 Require(size == 256 && cmd.Length == 10 + size && address % 256 == 0 &&
                     address + size <= 0x3e000, "unaligned, partial or bootloader flash write");
                 // The erase cursor is independent of LOAD_ADDRESS and stops before

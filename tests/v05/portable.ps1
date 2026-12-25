@@ -101,10 +101,16 @@ try {
         $log = & "$root\Upload.cmd" test $mode 2>&1
         $status = $LASTEXITCODE
         $log | ForEach-Object { Write-Host $_ }
-        if ($status -ne 0 -or $log -match 'REAL UPLOAD' -or
+        if ($status -ne 0 -or $log -match 'REAL UPLOAD|All serial ports|Private backup:|Reading full flash' -or
             !($log -match '[1-9][0-9]+ bytes of flash verified') -or
+            !($log -match "Validated $mode application: [1-9][0-9]+ bytes") -or
             !($log -match 'Virtual upload verified')) {
             throw "Virtual $mode upload failed"
+        }
+        $raw = "$root\Build\$mode\WindBridge05.ino.bin"
+        $length = (Get-Item -LiteralPath $raw).Length
+        if ($length -gt 0x3c000 -or @($log -match "$length bytes of flash verified").Count -ne 2) {
+            throw "Sketch HEX and binary were not both verified for $mode"
         }
         $hex = "$root\Build\$mode\WindBridge05.ino.hex"
         if ((Get-FileHash -LiteralPath $hex).Hash -ne $hashes[$mode]) {

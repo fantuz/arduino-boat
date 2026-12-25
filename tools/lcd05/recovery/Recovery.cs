@@ -82,6 +82,15 @@ internal sealed class Image
         return result;
     }
 
+    static void SaveNew(string path, byte[] bytes)
+    {
+        using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            file.Write(bytes, 0, bytes.Length);
+            file.Flush(true);
+        }
+    }
+
     public static Image Save(Mega device, string folder)
     {
         // A partial capture never has a manifest. Keep the first raw files for diagnosis.
@@ -90,13 +99,15 @@ internal sealed class Image
         Console.WriteLine("Private backup: " + folder);
         Console.WriteLine("Reading full flash and EEPROM, pass 1 of 2...");
         Image first = device.Capture(false);
-        File.WriteAllBytes(Path.Combine(folder, "flash.bin"), first.Flash);
-        File.WriteAllBytes(Path.Combine(folder, "eeprom.bin"), first.Eeprom);
+        SaveNew(Path.Combine(folder, "flash.bin"), first.Flash);
+        SaveNew(Path.Combine(folder, "eeprom.bin"), first.Eeprom);
         Console.WriteLine("Checking all addresses, pass 2 of 2...");
         Image second = device.Capture(true);
         if (!first.Flash.SequenceEqual(second.Flash) || !first.Eeprom.SequenceEqual(second.Eeprom))
             throw new InvalidDataException("Reads differ. Incomplete backup. Do not upload.");
-        File.WriteAllLines(Path.Combine(folder, "manifest.txt"), first.Manifest());
+        first.RequireRestorable();
+        string manifest = string.Join(Environment.NewLine, first.Manifest()) + Environment.NewLine;
+        SaveNew(Path.Combine(folder, "manifest.txt"), System.Text.Encoding.ASCII.GetBytes(manifest));
         Image onDisk = Load(folder);
         if (!first.Manifest().SequenceEqual(onDisk.Manifest()))
             throw new IOException("Backup changed on disk.");
@@ -141,15 +152,28 @@ internal static class Recovery
 
     public static int Main(string[] args)
     {
-        bool writing = false;
+        Mega device = null;
         try
         {
-            if (args.Length != 1 || !new[] {"backup", "check", "restore"}.Contains(args[0]))
-                throw new ArgumentException("Use Backup.cmd, Restore.cmd check or Restore.cmd.");
+            bool upload = args.Length == 2 && (args[0] == "upload" || args[0] == "test-upload")
+                && (args[1] == "sketch" || args[1] == "listener");
+            if (!upload && (args.Length != 1 || !new[] {"backup", "check", "restore"}.Contains(args[0])))
+                throw new ArgumentException("Use Backup.cmd, Restore.cmd check, Restore.cmd or Upload.cmd.");
             Console.WriteLine("WindBridge | Mega 2560 | " + args[0].ToUpperInvariant());
-            Console.WriteLine("Private backup location: " + Root);
+            byte[] application = null;
             Image saved = null;
-            if (args[0] != "backup")
+            if (upload)
+            {
+                // Keep the validated image in memory across the confirmation and backup.
+                string path = Path.Combine("Build", args[1], "WindBridge05.ino.bin");
+                application = File.ReadAllBytes(path);
+                Mega.ValidateApplication(application);
+                Console.WriteLine("Validated {0} application: {1} bytes.", args[1], application.Length);
+                if (args[0] == "test-upload") return 0;
+                Console.WriteLine("UPLOAD replaces the current sketch only after verifying a fresh backup.");
+            }
+            Console.WriteLine("Private backup location: " + Root);
+            if (args[0] == "restore" || args[0] == "check")
             {
                 string folder = SelectBackup();
                 Console.WriteLine("Selected: " + folder);
@@ -175,7 +199,7 @@ internal static class Recovery
             if (Ask("Type " + confirm) != confirm || !SerialPort.GetPortNames().Contains(port))
                 throw new OperationCanceledException();
 
-            string label = saved == null ? "original" : "before-restore";
+            string label = upload ? "before-upload" : saved == null ? "original" : "before-restore";
             string dest = Path.Combine(Root, "Mega2560-" +
                 DateTime.UtcNow.ToString("yyyyMMdd-HHmmss'Z'", CultureInfo.InvariantCulture) +
                 "-" + label + "-" + port + "-" + Guid.NewGuid().ToString("N").Substring(0, 8));
@@ -183,16 +207,23 @@ internal static class Recovery
             Console.WriteLine("Keep USB connected. Each full read can take a minute.");
             using (var link = new UsbLink(port))
             {
-                var device = new Mega(link);
-                Image current = Image.Save(device, dest);
-                if (saved != null)
+                device = new Mega(link);
+                if (upload)
                 {
-                    Console.WriteLine("Checking the target and restoring. Do not interrupt power.");
-                    writing = true;
-                    device.Restore(current, saved);
-                    Console.WriteLine("Restore verified. All flash and EEPROM bytes match.");
+                    device.BackupAndUpload(dest, application);
+                }
+                else
+                {
+                    Image current = Image.Save(device, dest);
+                    if (saved != null)
+                    {
+                        Console.WriteLine("Checking the target and restoring. Do not interrupt power.");
+                        device.Restore(current, saved);
+                        Console.WriteLine("Restore verified. All flash and EEPROM bytes match.");
+                    }
                 }
                 device.Leave();
+                if (upload) Console.WriteLine("Upload verified on the Mega 2560. Backup: " + dest);
             }
             return 0;
         }
@@ -204,8 +235,8 @@ internal static class Recovery
         catch (Exception ex)
         {
             Console.Error.WriteLine("Stopped: " + ex.Message);
-            Console.Error.WriteLine(writing
-                ? "Restore not confirmed. Keep the board isolated and preserve both backups."
+            Console.Error.WriteLine(device != null && device.WriteStarted
+                ? "Programming not confirmed. Keep the board isolated and preserve all backups."
                 : "No memory writes requested. Do not upload until you have a verified backup.");
             return 1;
         }

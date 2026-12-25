@@ -24,7 +24,21 @@ See the [Arduino memory guide](https://docs.arduino.cc/learn/programming/memory-
 
 ## Offline Mega 2560 backup and restore
 
-The [v0.5 offline ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) includes a Windows utility for **an identified ATmega2560 with the stock Arduino Mega bootloader**. Read the isolation steps above before connecting. This is a separate operation before `Upload.cmd`. Use a spare board for initial trials.
+The [v0.5 offline ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) includes a Windows utility for **an identified ATmega2560 with the stock Arduino Mega bootloader**. Read the isolation steps above before connecting. Use a spare board for initial trials.
+
+### Automatic backup before upload
+
+Both `Upload.cmd` and `Upload.cmd listener` require a fresh backup. After the build and virtual check, confirm the board once with `UPLOAD COM7`, substituting the actual port. The tool keeps the same USB connection open from backup through programming and read-back. Opening the port can reset the board.
+
+The tool creates a unique dated `before-upload` folder under `%USERPROFILE%\WindBridge-Backups`. It reads flash and EEPROM twice, compares the results, checks bootloader compatibility and flushes the files to disk. It then reopens the files and verifies the sizes, SHA-256 checksums and contents against the original capture. A successful check starts programming automatically. A failure stops the upload before any flash or EEPROM write. Older backups never satisfy this requirement.
+
+After programming, the tool verifies the complete flash and confirms that EEPROM still matches the backup before allowing the sketch to start. **Backup verified** means the original data was saved. Wait for **Upload verified on the Mega 2560** before disconnecting. If programming or read-back fails, keep the board isolated and preserve the backup. There is no automatic rollback.
+
+Uniform application flash, including an entirely blank application, cannot pass the existing recovery checks. An erased EEPROM is allowed. If the tool cannot create or verify the backup, check available storage, permissions, cable and board compatibility. Do not use a different uploader to bypass the failure. The virtual `Upload.cmd test` modes never open a port or make a board backup.
+
+### Separate backup and restore
+
+For the original box, use the standalone backup first if you want a second private copy before committing to an upload.
 
 Extract the entire ZIP. Open `Arduino/START.html` for the offline instructions. The command files run the included .NET Framework 4.x program, built from [the serial protocol](../tools/lcd05/recovery/Mega.cs) and [the backup and restore utility](../tools/lcd05/recovery/Recovery.cs). They require no network, installed Arduino tools or cloud storage.
 
