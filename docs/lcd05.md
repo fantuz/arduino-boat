@@ -1,0 +1,73 @@
+# Try the WindBridge05 LCD on a PC
+
+Open **WindBridge05-simulator.html** in a current desktop browser. If you have a copy of the repository, open [tools/lcd05/index.html](../tools/lcd05/index.html) from the extracted folder. Keep the adjacent files together. Either version starts offline in **Demo → Under sail**. No Arduino, server or installation is needed.
+
+![The four 480 × 320 display pages with a 016 degree reference](lcd05.png)
+
+## A first trip through the controls
+
+1. On **Wind**, select **Across the bow** and watch 359° become 0° and then 1°. Turn the knob using the mouse wheel or drag its rim. Drag up or down near its centre for small adjustments.
+2. Click the knob to open **Navigation**. Compare the reference with the GPS course. A reference of 016° and a course of 358° give a difference of +18°. Turning the knob only changes this local reference.
+3. On **Motion**, switch simulated motion off. The inclination and heading clear while GPS altitude and satellite count remain available. Switch motion on again and allow a few seconds for the next probe.
+4. On **Diagnostics**, watch the wind sequence and the motion fault count. The RX3 listener has no local wind sensor pairs, so GOOD PAIRS and SENSOR FAULTS stay at zero. LOOP MAX reflects the virtual clock.
+5. Choose **Signal loss** and return to Wind. Every 30 seconds the demo interrupts depth, relative wind, then GPS track. The sketch expires readings independently. Turn off a single feed at any time for a longer test.
+
+| Control | Action |
+| --- | --- |
+| Knob click or N | Next LCD page |
+| 1, 2, 3, 4 | Jump directly to a page |
+| Left / right arrows, mouse wheel over knob or − / + | Change the reference by 1°. Shift with arrows or wheel gives 10° |
+| P or Pause | Freeze demo or replay time and inspect any page |
+| Hold | Freeze just the selected monitor. The instrument continues running |
+| Reset | Restart the current source and clear the reference |
+
+Keyboard shortcuts yield to the text editor and input controls. Click the background to return to the shortcuts. Changing input or scenario resets the simulated clock and measurements while retaining the current page and reference.
+
+## Receive NMEA 0183
+
+**Replay** accepts pasted text or a local log up to 2 MiB. Try **Run replay** with the preloaded sample, then replace it with your sentences, one per line. This small example should display 65.5° relative wind, 7.2 knots and 3.7 m depth.
+
+~~~text
+$WIMWV,65.5,R,7.2,N,A*10
+$SDDPT,3.7,-0.5,50.0*4C
+~~~
+
+The player ignores text before the first dollar sign on each line, restores CRLF and replays at 4800 baud, 8N1. Original capture timestamps are ignored. Short loops repeat at most once per second. **Add missing checksums** helps when typing by hand. Existing checksums are always validated. With Loop off, the clock keeps running after the last line, so wind clears at 1.5 seconds and navigation data at 3 seconds.
+
+The RX3 monitor shows the four latest sentences and how the sketch treated them. Relative MWV supplies wind. RMC supplies UTC, speed and course. GGA supplies altitude and satellites. DPT and DBT supply depth below the transducer. A true-wind MWV or an unrelated sentence is ignored. A valid relative MWV with status V clears an existing wind reading immediately. A bad checksum cannot refresh a previous reading. **USB diagnostics** shows the sketch's rotating once-per-second reports.
+
+**Serial** is optional. Use a desktop browser with Web Serial, such as Edge or Chrome, and a separate receive-only NMEA 0183 interface. Click **Choose port** to select it. The adapter must provide raw 4800 8N1 sentences with checksums and CRLF. The serial reader has no transmit path. Keep the window in the foreground, then disconnect when done. This simulator does not set up or test vessel wiring. The Mega's 115200 USB diagnostics are a different data format.
+
+The browser processes logs locally. The simulator has no network calls, storage of logs or telemetry. Raw NMEA can contain your location. Check the RX3 monitor before sharing a screenshot.
+
+## What runs on the PC
+
+The compiled [WindBridge05 sketch](../examples/WindBridge05/WindBridge05.ino) runs with the Listener source, the panel enabled and USB diagnostics selected. WebAssembly runs setup, loop, the NMEA parsers, encoder transitions, motion estimation and display formatter. The browser supplies a 1 ms clock, virtual LSM9DS1 registers and a 480 × 320 canvas. Presses supply debounced switch states and direct interactions repaint the page even while paused. The original bitmap typeface is approximated with 16 × 16 cells. The case and knob are illustrative.
+
+Under sail and Across the bow use a fictional route and waypoint. Replay and Serial supply no waypoint or IMU. In those modes blank motion readings and rising IMU fault counts are expected. The input is the listener profile, so wind comes from MWV. There is no simulated Modbus or analog sensor acquisition, steering, CAN output, electronics validation or measurement of real Mega timing.
+
+## Build and test
+
+The included firmware.js already contains the runnable firmware. From the repository root, use Python 3 to package the complete folder into one portable HTML file.
+
+~~~sh
+python tools/lcd05/build.py
+~~~
+
+The result is build/lcd05/WindBridge05-simulator.html. To refresh the embedded program after changing the C++ sources use the full Zig 0.14.1 distribution, including its runtime licenses. The compiler is only needed for this rebuild.
+
+~~~sh
+python tools/lcd05/build.py --zig zig
+node tests/v05/feeds.test.js
+node tests/v05/lcd.test.js
+node tests/v05/serial.test.js
+~~~
+
+The Node checks use built-in modules. The optional browser test needs Playwright with Chromium. Set LCD_BROWSER to a local Edge or Chromium executable to use that installation. The test injects a virtual port before loading the page. Set LCD_PREVIEW to a PNG destination to capture a four-page sheet.
+
+~~~sh
+node tests/v05/browser.test.js
+node tests/v05/browser.test.js build/lcd05/WindBridge05-simulator.html
+~~~
+
+See also [the panel build guide](windbridge05.md), [navigation details](nav05.md) and [motion and controls](motion05.md).

@@ -2,6 +2,8 @@
 
 ## WindBridge05 · Mega 2560 colour panel
 
+**[Try the four LCD pages on a PC](docs/lcd05.md)** · Open `tools/lcd05/index.html` in the extracted project. Turn the virtual encoder, replay NMEA sentences and simulate loss of individual instruments without a Mega.
+
 [Download v0.5 branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.5.zip) · [Setup and tests](docs/windbridge05.md) · [Pin changes](docs/wiring05.md) · [12-page wiring PDF](docs/wiring05/windbridge05.pdf) · [Pre-power checklist](docs/wiring05/checklist.png)
 
 **Power off before moving from v0.4. Remove the D22 strap and the old D16 talker. Disconnect the sensor adapter from D18/D19.** The panel uses those pins for LCD data, RS-485 TX and the encoder. Check the shield and level conversion first. Keep the original unit intact.
