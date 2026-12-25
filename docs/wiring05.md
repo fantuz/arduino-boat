@@ -1,25 +1,28 @@
 # WindBridge05 wiring for the Mega 2560
 
-[Print all 12 sheets](wiring05/windbridge05.pdf) · [Pre-power checklist](wiring05/checklist.png) · [Firmware settings](../examples/WindBridge05/Profile.h)
+<!-- Generated from docs/wiring05.md.in and examples/WindBridge05/Pins.h. Edit those files and render again. -->
 
-**Before connecting USB, remove the old D22 service jumper, disconnect the old D16 talker and remove the RS-485 adapter from D18/D19.** v0.5 uses these pins for the LCD, sensor bus and encoder respectively. Keep the original box intact. Work on a spare 5 V Mega 2560 with steering, actuators and vessel networks disconnected.
+**Pin map `36002AAC`** · [Print all 12 sheets](wiring05/windbridge05.pdf) · [Latest PDF and diagrams (ZIP)](https://fantuz.github.io/arduino-boat/WindBridge05-wiring.zip) · [Pre-power checklist](wiring05/checklist.png) · [Pin assignments](../examples/WindBridge05/Pins.h) · [Firmware settings](../examples/WindBridge05/Profile.h)
 
-The sketch fixes the signal assignments below. Actual shield routing, voltage conversion, power budget and NAVMAN model still require confirmation on the hardware. The drawings show electrical connections by signal name. Connector positions and wire colours vary by model.
+Match the pin map code at the top of every printed sheet to this guide for the sketch you are building. The code identifies the assignments only. It does not identify or verify your shield.
+
+**Before connecting USB, remove the old D22 service jumper, disconnect the old D16 talker and remove the RS-485 adapter from D18/D19.** The v0.5 LCD drives D22 and the wind adapter now uses D16/D17. Keep the original box intact. Work on a spare 5 V Mega 2560 with steering, actuators and vessel networks disconnected.
+
+These assignments come from the v0.5 sketch. Match this guide to the [pin definitions](../examples/WindBridge05/Pins.h) in the build you plan to use. Actual shield routing, voltage conversion, power budget and NAVMAN model still require confirmation on the hardware. The drawings show electrical connections by signal name. Connector positions and wire colours vary by model.
 
 ![WindBridge05 overview of display, controls, sensors and separate NMEA interfaces](wiring05/ports.png)
 
 ## Move from v0.4 with power off
 
-| Mega connection | v0.4 | v0.5 action |
+| Signal | v0.4 | v0.5 action |
 | --- | --- | --- |
-| **D22** | Service strap | **Remove strap.** D22 drives LCD DB8. Never ground it |
-| **D18 / D19** | Serial1 wind adapter | Disconnect both UART leads. Fit encoder **B to D18**, **A to D19** |
-| **D16 / D17** | Optional 0183 TX2 / unused RX2 | Use **D16 TX2 → DI**, **D17 RX2 ← RO** on the wind adapter |
-| **D15** | NMEA 0183 RX3 | Keep the isolated listener here. D15 and A15 are different pins |
-| **D14** | Open | Leave open initially. Optional NMEA 0183 TX3 uses a separate isolated talker |
-| **A15 / D69** | Unassigned | Optional service input only with `BW_SERVICE_PIN=1`. Leave open normally |
-| D7, A0 | Manual direction, analog speed | Same roles when selected. Check the TFT shield leaves these pins free |
-| D50-D53 | Optional CAN controller | Disconnect until shield touch, SD and chip selects are verified |
+| Service strap | D22 | **Remove the old strap.** D22 drives LCD DB8. Never ground it. For service, use **A15 / D69** only with `BW_SERVICE_PIN=1`. Leave it open normally |
+| Encoder and button | D18 / D19 used by the Serial1 wind adapter | Disconnect both UART leads. Connect encoder **A to D19**, **B to D18** and the page button to **D2** |
+| Sensor bus | D16 was optional 0183 TX2. D17 was unused | Use **D16 TX2 → DI**, **D17 RX2 ← RO** on the wind adapter |
+| NMEA 0183 receiver | D15 RX3 | Keep the isolated listener here. Never put a jumper on D15 |
+| NMEA 0183 transmitter | D14 open | Leave open initially. Optional TX3 uses a separate isolated talker on D14 |
+| Manual direction and analog speed | D7 and A0 | Use **D7** for manual direction and **A0** for the divided speed signal when selected. Verify shield clearance |
+| Optional CAN controller | D50-D53 | Check D50-D52, hardware SS on D53 and chip select on **D53**. Disconnect CAN until the shield, touch and SD wiring are verified |
 
 Check [Arduino's Mega pinout](https://docs.arduino.cc/resources/pinouts/A000067-full-pinout.pdf) and the [board schematic](https://docs.arduino.cc/resources/schematics/A000067-schematics.pdf). Do not stack shields before checking every occupied pin, including signals brought out to the ICSP header. Firmware options cannot disconnect a hardwired shield trace.
 
@@ -79,7 +82,7 @@ Use **one adapter on Serial2** at 9600 baud, 8N1. The [v0.5 sensor driver](../ex
 
 **Sensor power and signals.** Use a regulated, current-limited 12 V bench supply and a fuse close to the source sized for cable and load. Red to fused +12 V, black to sensor 0 V. Keep 12 V off all logic. Check the exact leads against [SEN0482](https://wiki.dfrobot.com/sen0482/), [SEN0483](https://wiki.dfrobot.com/sen0483/) or [SEN0170](https://wiki.dfrobot.com/sen0170/).
 
-- `BW_SOURCE=Digital` uses yellow A/+ and green B/− on the two digital sensors. Both can ship at ID 2. Use the [DigitalWind commissioning procedure](../README.md#digitalwind--one-rs-485-pair) with only the cups attached on a separate bare test setup. **That utility uses D18/D19 on a Mega. Disconnect the encoder and display for that separate setup.** For a manual adapter configure D7 in the utility as well. Verify ID 3 for the cups before adding the vane at ID 2. Return the adapter to D16/D17 and load WindBridge05 before connecting the panel.
+- `BW_SOURCE=Digital` uses yellow A/+ and green B/− on the two digital sensors. Both can ship at ID 2. Use the [DigitalWind commissioning procedure](../README.md#digitalwind--one-rs-485-pair) with only the cups attached on a separate bare test setup. **That utility uses D18/D19 on a Mega. Disconnect the panel and all other accessories for that separate setup.** If using a manual adapter, choose a free direction pin on the commissioning board and [set that pin in DigitalWind](adapters.md) to match its wiring. Verify ID 3 for the cups before adding the vane at ID 2. Power off, return the adapter to D16/D17 and reconnect manual direction to D7 if fitted. Load WindBridge05 before connecting the panel.
 - `BW_SOURCE=Analog` uses a vane alone at ID 2. The **vane yellow** goes to A/+. The **cups yellow** goes through 10 kΩ to the A0 junction, then 20 kΩ from the junction to GND. Use 1% resistors near the Mega and insulate blue. Join sensor 0 V to logic GND. With A0 disconnected, 5.00 V on yellow should give about 3.33 V at the junction. Measure AVcc for `referenceVolts`. An open signal can look like calm. Verify with spinning cups.
 
 Choose the actual vane revision in `sensorConfig()`. Check the four quadrants, loss and recovery of each channel and the bow correction before using an output.
@@ -98,7 +101,7 @@ Use `BW_SOURCE=Listener` and `BW_USB=Capture` for passive byte capture with both
 
 [CAN diagram](wiring05/can.png) · [Power rules](https://www8.garmin.com/manuals/webhelp/GUID-1415AAD0-FE63-42A6-8F8D-DB713D616122/EN-US/GUID-816FDA8B-B36A-4003-BDB6-D161F9020E15.html) · [Cable and termination guide](https://actisense.com/news/3-fundamentals-of-designing-an-nmea-2000-network/)
 
-Leave CAN disconnected until you verify that the display assembly leaves D50-D53 completely free. Check touch, SD and CS with the shield schematic and an unpowered continuity test. A removed SD card alone does not clear the wiring. Only then consider `BW_SPI_CLEAR=1` and `BW_CAN=1` with a verified device identity, matching crystal and [gateway driver](../examples/WindBridge05/MegaCan.h).
+Leave CAN disconnected until you verify that the display assembly leaves D50-D53 and the configured CAN chip select free. D53 remains the Mega's hardware SS even if you move the CAN chip select. Check touch, SD and CS with the shield schematic and an unpowered continuity test. A removed SD card alone does not clear the wiring. Only then consider `BW_SPI_CLEAR=1` and `BW_CAN=1` with a verified device identity, matching crystal and [gateway driver](../examples/WindBridge05/MegaCan.h).
 
 Use the isolated, logic-powered interface shown on sheet 10. Connect D50 to SO, D51 to SI, D52 to SCK and D53 to CS. Leave INT open. Check hardware inhibit or shared reset and CS idle high. On the isolated side connect H, L and CAN reference to NET-H, NET-L and NET-C. Keep unused NET-S insulated at this drop. Use one switched fused network power tee, two end terminators, no termination on the drop and a second active node. Verify about 60 Ω between H and L with all power removed. Check address claim and decode PGN 130306 on the separate test network.
 
@@ -109,4 +112,16 @@ Use the isolated, logic-powered interface shown on sheet 10. Connect D50 to SO, 
 - To test without a NAVMAN instrument use the [simulator](../tools/README.md) on a **second** USB port with a non-inverted 5 V logic UART adapter. Disconnect the field listener first. Use TXD to D15 and GND to GND only. Keep VCC, DTR and RXD disconnected and both endpoints powered when driving. Select Listener and Sentences. Watch the Mega's own USB port at 115200. Check bad checksums, source loss and recovery.
 - Prefer `BW_SERVICE=1` for USB service without a physical strap. For the optional hardware selector first confirm A15 is free and build with `BW_SERVICE_PIN=1`. Disconnect all power and field hardware, bridge **A15 (D69)** to GND and boot over USB. Check `STATUS` and `SHOW` with line endings. Reserve and back up the EEPROM range before any save. Power off and remove the bridge before normal use. Clear forced service in the normal build. **Never connect this jumper to D15 or D22.**
 
-To regenerate this edition, install Python with ReportLab and put Poppler's `pdftoppm` on PATH. Run `python -B docs/render_bridge05.py` from the repository root. The [renderer](render_bridge05.py) shares drawing primitives with earlier editions and writes only to `docs/wiring05/`.
+## Updating the wiring
+
+To change any of the eleven assignments, edit [Pins.h](../examples/WindBridge05/Pins.h), keeping one decimal value per line. Use the Mega digital alias 54 through 69 for A0 through A15. For example, D63 selects analog input A9. The manual adapter option can use `BW_DE_PIN=Pins05::manualDE`. The default `-1` keeps automatic direction. Board-level routing for the UARTs, I2C, SPI and UTFT data bus is fixed for this build. Changing a shield trace or moving a hardware bus requires a separate driver and wiring review.
+
+On a push to `feature/windbridge-v0.5`, the [publishing workflow](../.github/workflows/windbridge05-pages.yml) validates the pin map and renders the guide, PDF and twelve PNGs. It tests a second pin layout in isolation before publishing. If a check fails, the previous downloads remain available. Verify the successful run for your source commit before using the diagrams. Previous versions of the sketch may use different assignments.
+
+For a local build, install Python 3 with the [wiring dependencies](wiring05-requirements.txt) and Poppler's `pdftoppm`. From the repository root run the following commands. Edit [the guide template](wiring05.md.in) and [drawing code](render_bridge05.py) for wording or layout changes. Generated files are replaced during publication.
+
+~~~sh
+python -m pip install -r docs/wiring05-requirements.txt
+python docs/render_bridge05.py
+python tests/v05/wiring_test.py
+~~~
