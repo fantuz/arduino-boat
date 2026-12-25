@@ -42,6 +42,21 @@ if ($LASTEXITCODE -ne 1 -or !($log -match 'Invalid backup header') -or $log -mat
     throw "Unexpected recovery check result: $log"
 }
 Write-Host 'Packaged backup checker refused an incomplete backup without a serial connection.'
+# Exercise the full manifest parser, binary reads and hashing on the Windows
+# runtime too. Correct checksums cannot turn an unknown loader into a stock one.
+$manifest = @('WindBridge-Mega-backup-v1 ATmega2560 1E9801', 'HighFuse D8 Lock CF')
+foreach ($name in 'flash.bin','eeprom.bin') {
+    $length = if ($name -eq 'flash.bin') { 262144 } else { 4096 }
+    [IO.File]::WriteAllBytes("$invalid\$name", [byte[]]::new($length))
+    $digest = (Get-FileHash -LiteralPath "$invalid\$name").Hash.ToLowerInvariant()
+    $manifest += "$digest  $name"
+}
+Set-Content -LiteralPath "$invalid\manifest.txt" -Value $manifest -Encoding ascii
+$log = ('"' + $invalid.FullName + '"') | & "$root\Restore.cmd" check 2>&1
+if ($LASTEXITCODE -ne 1 -or !($log -match 'Unrecognized bootloader') -or $log -match 'All serial ports') {
+    throw "Unexpected bootloader check result: $log"
+}
+Write-Host 'Windows recovery check validated the hashes and refused a nonstock bootloader.'
 
 $saved = @{}
 try {

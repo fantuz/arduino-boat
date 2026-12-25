@@ -72,9 +72,11 @@ internal sealed class Image
         string[] lines = File.ReadAllLines(path);
         if (lines.Length != 4 || !Regex.IsMatch(lines[1], "^HighFuse [0-9A-F]{2} Lock [0-9A-F]{2}$"))
             throw new InvalidDataException("Invalid backup header.");
+        // Target the .NET Framework char-array overloads even on newer Mono.
+        var fields = lines[1].Split(new[] { ' ' });
         var result = new Image(ReadFile(folder, "flash.bin", Mega.FlashSize),
             ReadFile(folder, "eeprom.bin", Mega.EepromSize),
-            Convert.ToByte(lines[1].Split(' ')[1], 16), Convert.ToByte(lines[1].Split(' ')[3], 16));
+            Convert.ToByte(fields[1], 16), Convert.ToByte(fields[3], 16));
         if (!lines.SequenceEqual(result.Manifest()))
             throw new InvalidDataException("Wrong board format or file checksum. Keep the backup unchanged.");
         return result;
@@ -125,7 +127,7 @@ internal static class Recovery
             : new string[0];
         for (int i = 0; i < folders.Length; i++)
             Console.WriteLine("{0}. {1}", i + 1, Path.GetFileName(folders[i]));
-        string choice = Ask("Enter the backup number or paste a private backup folder path").Trim('"');
+        string choice = Ask("Enter the backup number or paste a private backup folder path").Trim(new[] { '"' });
         int index;
         if (int.TryParse(choice, out index))
         {
