@@ -28,8 +28,14 @@ header{background:#fff;border-bottom:1px solid var(--line)}
 .brand{letter-spacing:-1px;font-size:23px;font-weight:700;gap:10px}
 .brand svg{color:var(--blue);width:35px;height:35px}
 .brand span{margin-left:8px;padding-left:18px;border-left:1px solid #d6dee3;font-size:16px;color:var(--muted);font-weight:450;letter-spacing:0}
-.buttons{gap:24px;color:#3a5263}
+.buttons{margin-left:auto;gap:24px;color:#3a5263}
 .buttons button{min-height:40px}
+.resources,.wiringLinks{display:flex;align-items:center;gap:22px}
+.resources{margin-left:24px;padding-left:24px;border-left:1px solid var(--line)}
+.resources a,.resources button,.wiringLinks a{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:40px;text-decoration:none;color:var(--blue);font-weight:600;white-space:nowrap}
+.resources a:hover,.resources button:hover:not(:disabled),.wiringLinks a:hover{color:#063d80;text-decoration:underline;text-underline-offset:3px}
+#offlineZip,#wiringZip{padding:0 14px;background:#e9f2ff;border-radius:9px}
+#offlineZip:hover,#wiringZip:hover{background:#dbeaff;text-decoration:none}
 main{padding:clamp(20px,3.5vh,44px) 0 20px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 344px;align-items:stretch;gap:24px}
 .instrument{align-self:center;container-type:inline-size;min-width:0}
@@ -126,6 +132,16 @@ footer{margin:17px 2px 0;flex-wrap:wrap;font-size:12px;gap:6px}
 dialog{border:0;border-radius:16px;padding:26px;width:min(510px,92vw);color:inherit;box-shadow:0 10px 50px #07142330}
 dialog::backdrop{background:#12243370}
 dialog button{width:32px;height:32px}
+#wiring{width:min(680px,94vw);padding:22px 24px;max-height:92dvh}
+#wiring[open]{display:flex;flex-direction:column}
+#wiring p{font-size:13px;color:var(--muted);margin:4px 0 15px}
+#wiringClose{border-radius:8px}
+#wiringClose:hover{background:#eff3f5}
+.sheets{display:grid;grid-template-columns:1fr 1fr;overflow:auto;overscroll-behavior:contain;gap:4px 16px;padding:4px;margin:-4px}
+.sheets a{display:flex;gap:12px;align-items:center;padding:10px;min-height:46px;border-radius:8px;background:#f4f7fa;text-decoration:none;font-weight:550;color:#243f53}
+.sheets a span{color:var(--blue);font:600 13px var(--mono)}
+.sheets a:hover,.sheets a:focus-visible{color:var(--blue);background:#e3effe}
+.wiringLinks{justify-content:space-between;border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
 dl{display:grid;grid-template-columns:100px 1fr;gap:14px;margin:20px 0}
 kbd{display:inline-block;font:13px var(--mono);background:#eff3f6;border:1px solid var(--line);border-radius:4px;padding:3px 6px}
 @media(min-width:981px) and (max-height:840px){
@@ -135,6 +151,10 @@ kbd{display:inline-block;font:13px var(--mono);background:#eff3f6;border:1px sol
  .monitor{margin-top:18px}#stream{height:123px;line-height:25px}.channels button{height:46px}
  footer{margin-top:12px}
 }
+@media(min-width:951px) and (max-width:1150px){
+ .brand span{display:none}
+ .buttons,.resources{gap:15px}.resources{margin-left:16px;padding-left:16px}
+}
 @media(max-width:1050px){
  .layout{grid-template-columns:1fr 300px;gap:16px}
  .pages{gap:5px}.pages button{font-size:13px;gap:5px}
@@ -143,7 +163,9 @@ kbd{display:inline-block;font:13px var(--mono);background:#eff3f6;border:1px sol
 }
 @media(max-width:950px){
  .container{max-width:740px}.layout{grid-template-columns:100%;gap:18px}
- .monitor{margin-top:18px}.top{height:62px}
+ .monitor{margin-top:18px}.top{height:auto;flex-wrap:wrap}
+ .brand{min-height:55px}
+ .resources{width:100%;margin:0;justify-content:space-between;gap:4px;border:0;border-top:1px solid var(--line);padding:5px 0}
  #demo{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;column-gap:30px}
  .signals{grid-row:1/4;grid-column:2;margin:0 0 12px}
  .pages button{height:44px}.pages{margin-top:18px}
@@ -152,10 +174,15 @@ kbd{display:inline-block;font:13px var(--mono);background:#eff3f6;border:1px sol
 }
 @media(max-width:640px){
  .brand{font-size:20px;gap:6px}.brand svg{width:28px}
- .buttons{gap:12px}.buttons button{width:32px}
+ .buttons{gap:12px}.buttons button{width:36px}
  .buttons span,.brand span{display:none}
+ .resources a,.resources button{font-size:13px;gap:5px}
+ #offlineZip,#wiringZip{padding:0 9px}
+ #wiring{padding:16px}
+ .sheets{grid-template-columns:1fr}
+ .wiringLinks{margin-top:14px;padding-top:12px;gap:5px;flex-wrap:wrap;font-size:13px}
  .pages button{flex-direction:column;height:58px;gap:4px;font-size:12px}
- .pages{margin-top:14px}.top{height:56px}
+ .pages{margin-top:14px}
  main{padding-top:15px}.case{padding:6% 5% 4%;display:block;border-radius:5cqw}
  .glass{width:100%;padding:2cqw}
  .knobArea{flex-direction:row;width:100%;padding:3.5cqw 0 0;justify-content:center;gap:5cqw}
@@ -173,9 +200,20 @@ kbd{display:inline-block;font:13px var(--mono);background:#eff3f6;border:1px sol
  #stream{padding-inline:14px;font-size:13px}.record{gap:10px}.record time{display:none}
  .transport{gap:12px}.sources button{height:38px}
 }
+@media(max-width:510px){
+ .resources .long{display:none}
+ #wiringOpen span::first-letter{text-transform:uppercase}
+ .resources a,.resources button{font-size:12px;gap:4px}
+ .resources svg{width:16px}
+ .wiringLinks{justify-content:space-around}
+}
+@media(max-width:370px){
+ #wiringOpen svg,#wiringPdf svg{display:none}
+ #offlineZip{padding:0 6px}
+}
 
 </style>
-<meta name="windbridge-revision" content="cf743ddcd892b4c545b86394920aba4c5bb42dbf">
+<meta name="windbridge-revision" content="4e1d3eb64d43e75dcf68bd9ba5c3f8f017d5300a">
 </head>
 <body>
 <svg width="0" height="0" class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -198,6 +236,8 @@ kbd{display:inline-block;font:13px var(--mono);background:#eff3f6;border:1px sol
  <symbol id="term" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
  <symbol id="usb" viewBox="0 0 24 24"><path d="M12 3v18m-6-10v3l6 3m6-9v3l-6 3M10 5l2-3 2 3"/><circle cx="6" cy="9" r="1.5"/><rect x="16.5" y="5" width="3" height="3"/></symbol>
  <symbol id="rx" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M3 15v5h18v-5"/></symbol>
+ <symbol id="wires" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M5 7.5V10q0 2 2 2h10q2 0 2-2V7.5M12 12v4.5"/></symbol>
+ <symbol id="document" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8M8 16h6"/></symbol>
  <symbol id="plug" viewBox="0 0 24 24"><path d="M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zm7 10v4"/></symbol>
 </svg>
 <header>
@@ -207,6 +247,11 @@ kbd{display:inline-block;font:13px var(--mono);background:#eff3f6;border:1px sol
    <button id="help" title="Controls and simulator details" aria-label="Controls and simulator details"><svg><use href="#keyboard"/></svg><span>Controls</span></button>
    <button id="reset" title="Restart the virtual Mega" aria-label="Reset simulator"><svg><use href="#resetIcon"/></svg><span>Reset</span></button>
   </div>
+  <nav class="resources" aria-label="Wiring and downloads">
+   <button id="wiringOpen" aria-haspopup="dialog" aria-controls="wiring" aria-label="Wiring diagrams"><svg aria-hidden="true"><use href="#wires"/></svg><span><span class="long">Wiring </span>diagrams</span></button>
+   <a id="wiringPdf" href="https://fantuz.github.io/arduino-boat/wiring05/windbridge05.pdf" target="_blank" rel="noopener" title="Open all 12 wiring sheets in a new tab"><svg aria-hidden="true"><use href="#document"/></svg>Wiring PDF</a>
+   <a id="offlineZip" href="https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip" download target="_blank" rel="noopener" aria-label="Download offline simulator and LCD screenshots (ZIP)" title="Download the simulator and LCD screenshots (ZIP)"><svg aria-hidden="true"><use href="#rx"/></svg>Offline simulator</a>
+  </nav>
  </div>
 </header>
 <main class="container">
@@ -296,6 +341,28 @@ kbd{display:inline-block;font:13px var(--mono);background:#eff3f6;border:1px sol
  <noscript>JavaScript and WebAssembly are required to run the simulator.</noscript>
  <p id="error" role="alert" hidden></p>
 </main>
+<dialog id="wiring" aria-labelledby="wiringTitle">
+ <div class="title"><h2 id="wiringTitle">Wiring diagrams</h2><button id="wiringClose" aria-label="Close wiring diagrams" autofocus><svg><use href="#close"/></svg></button></div>
+ <p>12 sheets for the Mega 2560. Each opens in a new tab.</p>
+ <nav class="sheets" aria-label="Wiring sheets">
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/ports.png" target="_blank" rel="noopener"><span>01</span>Mega 2560 overview</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/lcd.png" target="_blank" rel="noopener"><span>02</span>Colour LCD</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/controls.png" target="_blank" rel="noopener"><span>03</span>Rotary encoder and button</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/motion.png" target="_blank" rel="noopener"><span>04</span>Motion sensor</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/digital.png" target="_blank" rel="noopener"><span>05</span>Digital wind · Auto RS-485</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/analog.png" target="_blank" rel="noopener"><span>06</span>Analog wind · Auto RS-485</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/manual.png" target="_blank" rel="noopener"><span>07</span>Digital wind · Manual RS-485</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/manual-analog.png" target="_blank" rel="noopener"><span>08</span>Analog wind · Manual RS-485</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/nmea.png" target="_blank" rel="noopener"><span>09</span>NMEA 0183 input and output</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/can.png" target="_blank" rel="noopener"><span>10</span>NMEA 2000 and CAN</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/bench.png" target="_blank" rel="noopener"><span>11</span>USB bench test and service</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/checklist.png" target="_blank" rel="noopener"><span>12</span>Pre-power checklist</a>
+ </nav>
+ <div class="wiringLinks">
+  <a href="https://github.com/fantuz/arduino-boat/blob/feature/windbridge-v0.5/docs/wiring05.md" target="_blank" rel="noopener">Wiring guide ↗</a>
+  <a id="wiringZip" href="https://fantuz.github.io/arduino-boat/WindBridge05-wiring.zip" download target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#rx"/></svg>Diagrams + PDF (ZIP)</a>
+ </div>
+</dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
  <div class="title"><h2 id="guideTitle">Using the simulator</h2><button id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
  <dl>
@@ -1149,6 +1216,8 @@ function replayBytes(text, loop, addChecksums) {
   $("inc").onclick = () => control(1);
   $("help").onclick = () => $("guide").showModal();
   $("dismiss").onclick = () => $("guide").close();
+  $("wiringOpen").onclick = () => $("wiring").showModal();
+  $("wiringClose").onclick = () => $("wiring").close();
   $("hold").onclick = () => hold(!held);
   $("pause").onclick = () => pause(!paused);
   $("reset").onclick = () => {
@@ -1202,8 +1271,8 @@ function replayBytes(text, loop, addChecksums) {
     if (event.deltaY) control(-Math.sign(event.deltaY) * (event.shiftKey ? 10 : 1));
   }, {passive:false});
   document.addEventListener("keydown", event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || $("guide").open ||
-        event.target.matches("textarea,select,input,[contenteditable]")) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]") ||
+        event.target.matches("textarea,select,input,a,[contenteditable]")) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight")
       control((event.key === "ArrowRight" ? 1 : -1) * (event.shiftKey ? 10 : 1));
     else if (event.key.toLowerCase() === "n" || (event.key === " " && !event.target.matches("button"))) {
