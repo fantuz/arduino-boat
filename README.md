@@ -2,9 +2,11 @@
 
 ## WindBridge05 · Mega 2560 colour panel
 
-**[Launch the LCD simulator](https://fantuz.github.io/arduino-boat/)** · [Download the offline simulator and screenshots](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) · [All four LCD pages](docs/lcd05.png) · [Controls and NMEA replay](docs/lcd05.md)
+**[Launch the LCD simulator](https://fantuz.github.io/arduino-boat/)** · [Offline simulator, screenshots and wiring (ZIP)](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) · [All four LCD pages](docs/lcd05.png) · [Controls and NMEA replay](docs/lcd05.md)
 
 Click the knob to cycle through the four pages, scroll over it to change the reference, or open Replay to try your own NMEA log. The demo runs in your browser without a Mega.
+
+For offline use, extract the whole ZIP and open `WindBridge05-simulator.html`. Keep the extracted files together. The simulator opens the wiring guide, all 12 diagrams, the printable PDF and the LCD preview directly from disk.
 
 [Download v0.5 branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.5.zip) · [Setup and tests](docs/windbridge05.md) · [Wiring guide](docs/wiring05.md) · [12-page wiring PDF](docs/wiring05/windbridge05.pdf) · [Pre-power checklist](docs/wiring05/checklist.png)
 

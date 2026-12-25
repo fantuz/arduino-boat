@@ -73,7 +73,7 @@ jobs:
           node tests/v05/browser.test.js "$RUNNER_TEMP/site/index.html"
           sha256sum "$RUNNER_TEMP/site/index.html"
 
-      - name: Package the same HTML and screenshots for offline use
+      - name: Stage the tested simulator and screenshots
         run: |
           site="$RUNNER_TEMP/site"
           snapshot="$RUNNER_TEMP/snapshot"
@@ -81,10 +81,6 @@ jobs:
           cp tools/lcd05/firmware.js "$snapshot/tools/lcd05/"
           cp "$site/index.html" "$snapshot/docs/WindBridge05-simulator.html"
           cp -R "$site/lcd05.png" "$site/lcd05" "$snapshot/docs/"
-          cd "$snapshot/docs"
-          python3 -m zipfile -c "$site/WindBridge05-offline.zip" WindBridge05-simulator.html lcd05.png lcd05
-          unzip -t "$site/WindBridge05-offline.zip"
-          unzip -p "$site/WindBridge05-offline.zip" WindBridge05-simulator.html | cmp - "$site/index.html"
 
       - name: Generate and test the wiring guide, PDF and twelve diagrams from Pins.h
         shell: bash
@@ -105,6 +101,22 @@ jobs:
           python3 -m zipfile -c "$site/WindBridge05-wiring.zip" windbridge05.pdf *.png
           unzip -t "$site/WindBridge05-wiring.zip"
           sha256sum windbridge05.pdf
+
+      - name: Bundle the matching wiring and test the extracted simulator offline
+        shell: bash
+        run: |
+          export PYTHONPATH="$RUNNER_TEMP/wiring-libs"
+          archive="$RUNNER_TEMP/site/WindBridge05-offline.zip"
+          offline="$RUNNER_TEMP/offline check"
+          python3 -B tools/lcd05/offline.py --docs "$RUNNER_TEMP/snapshot/docs" --out "$archive"
+          unzip -q "$archive" -d "$offline"
+          diff -r "$RUNNER_TEMP/site/wiring05" "$offline/wiring05"
+          diff -r "$RUNNER_TEMP/site/lcd05" "$offline/lcd05"
+          cmp "$RUNNER_TEMP/site/lcd05.png" "$offline/lcd05.png"
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          LCD_BROWSER="$(command -v google-chrome)"
+          export LCD_BROWSER
+          node tests/v05/offline.test.js "$offline/WindBridge05-simulator.html"
 
       - name: Pass the tested files to the repository update job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

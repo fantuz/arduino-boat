@@ -2,11 +2,18 @@
 
 **[Launch the simulator in your browser](https://fantuz.github.io/arduino-boat/)**. It starts in **Demo → Under sail**. Click the knob to try the four LCD pages. No download or Arduino is needed.
 
-Use **Wiring diagrams** (**Diagrams** on phones) to open any of the 12 numbered sheets, read the [wiring guide](wiring05.md) or download the [complete wiring ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-wiring.zip). **Wiring PDF** opens all 12 sheets for printing in a new tab. **Offline simulator** downloads the simulator and LCD screenshots. These links always point to the latest published v0.5 files, even from a saved simulator. Download both ZIPs before going offline and check the pin map code against your sketch's guide before wiring.
+Select **Offline simulator** on the [live page](https://fantuz.github.io/arduino-boat/) or [download the complete offline ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip). The simulator, LCD screenshots, wiring guide, diagrams and PDF all come from the same build.
 
-**[Download the offline simulator and screenshots](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip)**. Extract the ZIP and open `WindBridge05-simulator.html` in a desktop browser. The HTML works on its own. The ZIP also includes the four 480 × 320 PNGs and a combined preview. For just the HTML, open [the standalone file](WindBridge05-simulator.html) on GitHub and choose **Download raw file**.
+## Use the simulator without internet
 
-If you extracted the repository, you can also open [tools/lcd05/index.html](../tools/lcd05/index.html). Keep the adjacent files together for this version.
+1. Extract the **entire ZIP** to a new folder. Keep `wiring05.html`, `wiring05/`, `lcd05.png` and `lcd05/` alongside `WindBridge05-simulator.html`.
+2. Open **`WindBridge05-simulator.html`** in a desktop browser. No server or installation is needed.
+3. Choose **Wiring diagrams** (**Diagrams** on phones) to open any of the 12 full-size sheets or the **Wiring guide**. **Wiring PDF** opens the printable set. If your browser uses an external PDF viewer, you can also open `wiring05/windbridge05.pdf` directly.
+4. Choose **LCD pages** to view all four screens. Individual 480 × 320 screenshots are in `lcd05/`.
+
+The extracted copy uses its own files even when you reconnect. Download a fresh ZIP for updates and match the pin map code on the sheets to the guide for the sketch you plan to use. The separate [wiring ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-wiring.zip) remains available for just the diagrams and PDF.
+
+The [standalone HTML in the repository](WindBridge05-simulator.html) and [source page](../tools/lcd05/index.html) use the online wiring links. Use the complete offline ZIP for local wiring access.
 
 ![The four 480 × 320 display pages with a 016 degree reference](lcd05.png)
 
@@ -46,7 +53,7 @@ The RX3 monitor shows the four latest sentences and how the sketch treated them.
 
 **Serial** is optional. Use a desktop browser with Web Serial, such as Edge or Chrome, and a separate receive-only NMEA 0183 interface. Click **Choose port** to select it. The adapter must provide raw 4800 8N1 sentences with checksums and CRLF. The serial reader has no transmit path. Keep the window in the foreground, then disconnect when done. This simulator does not set up or test vessel wiring. The Mega's 115200 USB diagnostics are a different data format.
 
-The browser processes logs locally. The simulator makes no automatic network requests after loading and does not save or upload logs. Opening the linked documents or downloads requires internet access. Raw NMEA can contain your location. Check the RX3 monitor before sharing a screenshot.
+The browser processes logs locally. The simulator makes no automatic network requests after loading and does not save or upload logs. The ZIP's guide and drawings work offline. External references in the PDF require internet access. Raw NMEA can contain your location. Check the RX3 monitor before sharing a screenshot.
 
 ## What runs on the PC
 
@@ -58,9 +65,9 @@ Under sail and Across the bow use a fictional route and waypoint. Replay and Ser
 
 Push changes to `feature/windbridge-v0.5` to refresh the [live simulator](https://fantuz.github.io/arduino-boat/). The [Pages workflow](../.github/workflows/windbridge05-pages.yml) runs for changes to the v0.5 sketch and headers, shared library, simulator, wiring generators and template, build dependencies, tests and the workflow itself. Pushes to other branches, including v0.4, do not trigger it.
 
-GitHub Actions compiles the sketch in the Listener configuration, tests the WebAssembly firmware, NMEA inputs and simulated serial adapter, then runs the packaged page in Chrome. The browser pauses the synthetic sailing demo at a fixed instant with a 016° reference and captures the four displays. The live page and offline HTML have identical contents. Pages publishes them together with the [combined preview](https://fantuz.github.io/arduino-boat/lcd05.png) and individual screenshots. A failed build or test leaves the previous download and site online.
+GitHub Actions compiles the sketch in the Listener configuration, tests the WebAssembly firmware, NMEA inputs and simulated serial adapter, then runs the packaged page in Chrome. The browser pauses the synthetic sailing demo at a fixed instant with a 016° reference and captures the four displays. Pages publishes the simulator together with the [combined preview](https://fantuz.github.io/arduino-boat/lcd05.png) and individual screenshots. A failed build or test leaves the previous download and site online.
 
-The same run tests the sketch on a virtual Mega, reads the [pin assignments](../examples/WindBridge05/Pins.h) and generates the [wiring guide](wiring05.md#updating-the-wiring), 12 diagrams and printable PDF. The [wiring ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-wiring.zip) is a separate download from the offline simulator.
+The same run tests the sketch on a virtual Mega, reads the [pin assignments](../examples/WindBridge05/Pins.h) and generates the [wiring guide](wiring05.md#updating-the-wiring), 12 diagrams and printable PDF. The [offline packager](../tools/lcd05/offline.py) keeps the tested simulator code, replaces the download controls with local links and adds the generated wiring and screenshots. Before publishing, the workflow extracts the ZIP, compares its images and PDF with the site files and [tests the extracted simulator in Chrome with networking disabled](../tests/v05/offline.test.js).
 
 After deployment, a separate job updates the standalone HTML, `tools/lcd05/firmware.js`, `docs/lcd05.png`, the four PNGs in `docs/lcd05/`, `docs/wiring05.md` and the drawings in `docs/wiring05/` on the v0.5 branch. Only this job has repository write permission. It skips unchanged files and superseded builds. The generated files do not trigger another build. Pull the latest v0.5 branch before your next edit to include the automatic commit.
 
@@ -90,6 +97,15 @@ The Node checks use built-in modules. The optional browser test needs Playwright
 ~~~sh
 node tests/v05/browser.test.js
 node tests/v05/browser.test.js docs/WindBridge05-simulator.html
+~~~
+
+To package the snapshots in `docs/`, including the local HTML guide, run these commands from the repository root. The last command uses the same Playwright setup.
+
+~~~sh
+python -m pip install -r docs/wiring05-requirements.txt
+python tools/lcd05/offline.py
+python -m zipfile -e build/lcd05/WindBridge05-offline.zip build/lcd05/extracted
+node tests/v05/offline.test.js build/lcd05/extracted/WindBridge05-simulator.html
 ~~~
 
 See also [the panel build guide](windbridge05.md), [navigation details](nav05.md) and [motion and controls](motion05.md).
