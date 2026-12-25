@@ -1,6 +1,8 @@
 # Try the WindBridge05 LCD on a PC
 
-Open **WindBridge05-simulator.html** in a current desktop browser. If you have a copy of the repository, open [tools/lcd05/index.html](../tools/lcd05/index.html) from the extracted folder. Keep the adjacent files together. Either version starts offline in **Demo → Under sail**. No Arduino, server or installation is needed.
+Open [WindBridge05-simulator.html](WindBridge05-simulator.html) on GitHub, choose **Download raw file**, then open the saved file in a desktop browser. It starts offline in **Demo → Under sail**. No Arduino, server or installation is needed.
+
+If you extracted the repository, you can also open [tools/lcd05/index.html](../tools/lcd05/index.html). Keep the adjacent files together for this version.
 
 ![The four 480 × 320 display pages with a 016 degree reference](lcd05.png)
 
@@ -54,10 +56,10 @@ The included firmware.js already contains the runnable firmware. From the reposi
 python tools/lcd05/build.py
 ~~~
 
-The result is build/lcd05/WindBridge05-simulator.html. To refresh the embedded program after changing the C++ sources use the full Zig 0.14.1 distribution, including its runtime licenses. The compiler is only needed for this rebuild.
+The result is `build/lcd05/WindBridge05-simulator.html`. To refresh the published copy after editing the simulator, add `--out docs/WindBridge05-simulator.html`. If the C++ sources changed, rebuild the embedded program first with the full Zig 0.14.1 distribution, including its runtime licenses. The compiler is only needed for this rebuild.
 
 ~~~sh
-python tools/lcd05/build.py --zig zig
+python tools/lcd05/build.py --zig zig --out docs/WindBridge05-simulator.html
 node tests/v05/feeds.test.js
 node tests/v05/lcd.test.js
 node tests/v05/serial.test.js
@@ -67,7 +69,7 @@ The Node checks use built-in modules. The optional browser test needs Playwright
 
 ~~~sh
 node tests/v05/browser.test.js
-node tests/v05/browser.test.js build/lcd05/WindBridge05-simulator.html
+node tests/v05/browser.test.js docs/WindBridge05-simulator.html
 ~~~
 
 See also [the panel build guide](windbridge05.md), [navigation details](nav05.md) and [motion and controls](motion05.md).
