@@ -61,7 +61,12 @@ async function test(browser, file) {
   assert.match(await build.locator("main").innerText(), /Compile\.cmd listener/);
   assert.match(await build.locator("main").innerText(), /Upload\.cmd test listener/);
   assert.match(await build.locator("main").innerText(), /UPLOAD COM7/);
-  for (const name of ["Compile.cmd", "Upload.cmd", "Windows/arduino-cli.exe", "Windows/SOURCES.txt",
+  assert.match(await build.locator("#backup").innerText(), /EEPROM/);
+  for (const text of ["BACKUP COM7", "RESTORE COM7", "Restore.cmd check", "WindBridge-Backups"]) {
+    assert.ok((await build.locator("main").innerText()).includes(text));
+  }
+  for (const name of ["Compile.cmd", "Upload.cmd", "Backup.cmd", "Restore.cmd",
+    "Windows/Recovery/MegaRecovery.exe", "Windows/arduino-cli.exe", "Windows/SOURCES.txt",
     "Drivers/Arduino/arduino.inf", "Drivers/Arduino/genuino.inf", "Drivers/WCH/CH341SER.EXE"]) {
     assert.ok(fs.statSync(new URL(name, entry)).size > 0, name);
   }

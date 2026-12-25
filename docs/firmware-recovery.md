@@ -22,6 +22,31 @@ See the [Arduino memory guide](https://docs.arduino.cc/learn/programming/memory-
 2. Confirm the board model, logic voltage, supply polarity, power paths and bootloader from records and markings. Stop if any are uncertain. Do not upload a test sketch or burn a bootloader.
 3. Proceed only on your own or an explicitly authorized board, once loss of live state is acceptable. With power off, isolate the bare board from vessel power, NMEA, RS-485, shields and all loads. For the confirmed stock boards below, use USB alone on the bench. Close other serial applications and identify the correct COM port in Windows Device Manager.
 
+## Offline Mega 2560 backup and restore
+
+The [v0.5 offline ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) includes a Windows utility for **an identified ATmega2560 with the stock Arduino Mega bootloader**. Read the isolation steps above before connecting. This is a separate operation before `Upload.cmd`. Use a spare board for initial trials.
+
+Extract the entire ZIP. Open `Arduino/START.html` for the offline instructions. The command files run the included .NET Framework 4.x program, built from [the serial protocol](../tools/lcd05/recovery/Mega.cs) and [the backup and restore utility](../tools/lcd05/recovery/Recovery.cs). They require no network, installed Arduino tools or cloud storage.
+
+1. **Save.** Close other serial applications. Double-click `Backup.cmd`, select the identified Mega port and type `BACKUP COM7` using the correct port. A blank answer cancels. The tool opens USB once, checks the processor response and reads all flash and EEPROM twice. It requests no memory writes. The reset can restart the original sketch and its startup code can change settings.
+2. **Preserve.** Wait for **Backup verified**. In File Explorer open `%USERPROFILE%\WindBridge-Backups`. Copy the entire dated folder to a second private disk. Record the physical board, port and UTC time. The folder contains the compiled program and potentially sensitive settings. Never commit these files.
+3. **Check without USB.** Open PowerShell in the kit folder. Run `.\Restore.cmd check` and paste the copied folder path. This checks the format, exact sizes, SHA-256 hashes and bootloader compatibility. If anything fails, keep the files and stop before uploading. A folder without a valid manifest is incomplete. A matching checksum detects changes but cannot authenticate a backup from another person.
+4. **Restore only when needed.** Double-click `Restore.cmd`. Select the original folder by number or full path. Check the selected folder and hashes. Independently confirm the physical board and port. Type `RESTORE COM7` with the actual port. This replaces both the program and the settings. It first creates a separate verified `before-restore` backup of the target. It verifies the entire flash before writing changed EEPROM blocks and then checks the entire EEPROM. Keep power steady until **Restore verified** appears. Test on the bench. An interrupted write requires investigation and may leave the board unable to start.
+
+| File | Contents |
+| --- | --- |
+| `flash.bin` | 262,144 bytes, including the 8,192-byte bootloader for comparison |
+| `eeprom.bin` | All 4,096 bytes, including unused or erased space |
+| `manifest.txt` | Format, ATmega2560 signature, high fuse, lock byte and SHA-256 checksums |
+
+### USB recovery limits
+
+- This utility cannot identify an individual board by its COM number or processor signature. It cannot preserve SRAM, source code, the separate USB interface processor or a running session.
+- The stock bootloader [doubles the supplied address for EEPROM reads](https://github.com/arduino/ArduinoCore-avr/issues/23). Ordinary page reads can silently skip data. The first pass streams from zero. The second pass reloads each block at half its byte offset. Both results must match. The EEPROM write handler uses byte offsets. An all-erased EEPROM can be legitimate.
+- The restore check requires the exact erased-byte-padded [Arduino AVR Boards 1.8.8 Mega bootloader image](https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/bootloaders/stk500v2/stk500boot_v2_mega2560.hex), high fuse `D8` and the stock low six lock bits `0F`. A readable but unfamiliar image can leave raw files for diagnosis. Do not rely on them for recovery. Some older loaders ignore EEPROM writes. If unsupported, keep the board intact and arrange a qualified read-only ISP backup.
+- The [stock erase counter](https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/bootloaders/stk500v2/stk500boot.c#L974-L1074) advances from zero independently of the write address and stops at `0x3C000`. Restore writes complete 256-byte pages from zero through the last difference below that limit. It refuses any difference in `0x3C000–0x3DFFF` or the bootloader at `0x3E000–0x3FFFF`. It never issues chip erase, bootloader, fuse or lock writes.
+- The [recovery tests](../tests/v05/RecoveryTests.cs) use a [simulated bootloader](../tests/v05/SimulatedMega.cs). They exercise high addresses, erased space, damaged files, incorrect targets and verification errors. The physical serial link, power supply and original hardware still require a bench test.
+
 ## Optional flash backup for two stock boards only
 
 Use this example **only** for a classic 5 V [Uno R3 with ATmega328P](https://docs.arduino.cc/hardware/uno-rev3/) or [Mega 2560 Rev3 with ATmega2560](https://docs.arduino.cc/hardware/mega-2560/) with its stock bootloader. Other boards, modified bootloaders and unknown clones require their own procedure.

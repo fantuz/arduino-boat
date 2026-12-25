@@ -6,7 +6,7 @@ Select **Offline simulator** on the [live page](https://fantuz.github.io/arduino
 
 ## Use the simulator without internet
 
-1. Extract the **entire ZIP** to a short, writable folder. Keep `Compile.cmd`, `Upload.cmd`, `Drivers/`, `Windows/`, `Arduino/` and all the wiring and LCD files alongside `WindBridge05-simulator.html`.
+1. Extract the **entire ZIP** to a short, writable folder. Keep all four command files, `Drivers/`, `Windows/`, `Arduino/` and all the wiring and LCD files alongside `WindBridge05-simulator.html`.
 2. Open **`WindBridge05-simulator.html`** in a desktop browser. No server or installation is needed.
 3. Choose **Wiring diagrams** (**Diagrams** on phones) to open any of the 12 full-size sheets or the **Wiring guide**. **Wiring PDF** opens the printable set. If your browser uses an external PDF viewer, you can also open `wiring05/windbridge05.pdf` directly.
 4. Choose **LCD pages** to view all four screens. Individual 480 × 320 screenshots are in `lcd05/`.
@@ -38,6 +38,10 @@ arduino-cli compile -b arduino:avr:mega --libraries libraries WindBridge05
 The ZIP contains BoatWind, the Mega's Wire and SPI sources, UTFT 2.83, NMEA2000 4.22.1, NMEA2000_mcp 1.1.2 and the matched CAN_BUS_Shield driver. The three CAN libraries are needed only for optional MCP2515 builds. Keep the provided versions together. The author distributes [UTFT 2.83](https://github.com/hexdump/UTFT/tree/8ea6174e2d67e216219c6952745047de8ebe0909) under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) for noncommercial use. The kit includes licenses and `Arduino/SOURCES.txt` with upstream URLs and checksums.
 
 Edit `WindBridge05/Profile.h` and `WindBridge05/Pins.h` in your working copy. Keep local changes separately before extracting an update. Local sketch edits do not rebuild the simulator or diagrams.
+
+## Back up the Mega before uploading
+
+Read the [recovery procedure and compatibility limits](firmware-recovery.md#offline-mega-2560-backup-and-restore) before connecting the original box. On a confirmed stock Mega 2560, `Backup.cmd` saves flash and EEPROM under `%USERPROFILE%\WindBridge-Backups`. Copy the dated folder to a private disk and run `.\Restore.cmd check` to verify the copy without accessing a port. `Restore.cmd` is a separate, confirmed operation that replaces both memories after saving the current board. See **Backup and restore** in `Arduino/START.html` when offline.
 
 ## Upload to the Mega 2560 by USB
 
@@ -153,11 +157,12 @@ node tests/v05/browser.test.js
 node tests/v05/browser.test.js docs/WindBridge05-simulator.html
 ~~~
 
-To package the snapshots in `docs/` and the matching checked-out sources, run these commands from the repository root with Python 3.9 or newer. The first packaging run uses `--fetch` to obtain pinned [libraries](../tools/lcd05/arduino_kit.py) and [Windows tool archives](../tools/lcd05/windows_kit.py). Later runs can omit it to reuse the verified `build/arduino-kit/` cache without a connection. End users can just extract the published ZIP.
+To package the snapshots in `docs/` and the matching checked-out sources, use Python 3.9 or newer with the Windows .NET Framework compiler or Mono `mcs` and `mono` on other platforms. The first packaging run uses `--fetch` to obtain pinned [libraries](../tools/lcd05/arduino_kit.py) and [Windows tool archives](../tools/lcd05/windows_kit.py). Later runs can omit it to reuse the verified `build/arduino-kit/` cache without a connection. End users can just extract the published ZIP.
 
 ~~~sh
 python -m pip install -r docs/wiring05-requirements.txt
 python tools/lcd05/offline.py --fetch
+python -B tests/v05/recovery.py
 python -m zipfile -e build/lcd05/WindBridge05-offline.zip build/lcd05/extracted
 node tests/v05/offline.test.js build/lcd05/extracted/WindBridge05-simulator.html
 python -B tests/v05/compile.py --kit build/lcd05/extracted/Arduino

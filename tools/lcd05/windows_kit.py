@@ -1,7 +1,11 @@
-"""Add the portable Windows compiler, USB uploader and Mega 2560 driver files."""
+"""Add the portable Windows tools and Mega 2560 driver files."""
+from hashlib import sha256
 from io import BytesIO
-from pathlib import PurePosixPath
+import os
+from pathlib import Path, PurePosixPath
+import subprocess
 import tarfile
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_STORED
 
 from arduino_kit import AVR, HERE, verified_input
@@ -63,9 +67,33 @@ def mega_file(name):
     return True
 
 
+def add_recovery(archive):
+    """Compile the same two sources included in the kit, without test fixtures."""
+    prefix = "Windows/Recovery/"
+    sources = ("Mega.cs", "Recovery.cs")
+    program = "MegaRecovery.exe"
+    if os.name == "nt":
+        compiler = [Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework/v4.0.30319/csc.exe",
+                    "-codepage:65001"]
+    else:
+        compiler = ["mcs"]
+    with TemporaryDirectory(prefix="windbridge-recovery-") as folder:
+        for name in sources:
+            data = (HERE / "recovery" / name).read_text(encoding="utf-8").encode("utf-8")
+            (Path(folder) / name).write_bytes(data)
+            archive.writestr(prefix + name, data)
+        subprocess.run([*compiler, "-nologo", "-target:exe", "-platform:anycpu",
+                        "-optimize+", "-out:" + program, *sources], cwd=folder, check=True)
+        binary = (Path(folder) / program).read_bytes()
+    archive.writestr(prefix + program, binary)
+    print(f"{program} SHA-256 {sha256(binary).hexdigest()}", flush=True)
+
+
 def add_windows(archive, cache, fetch):
-    records = ["""WindBridge v0.5 - portable Mega 2560 compiler and uploader for Windows
-======================================================================
+    records = ["""WindBridge v0.5 - portable Mega 2560 tools for Windows
+======================================================
+Windows/Recovery/MegaRecovery.exe is built from the included Mega.cs
+and Recovery.cs using the .NET Framework C# compiler or Mono mcs.
 This kit uses unmodified files from the downloads listed below. SHA-256
 values refer to the upstream archives. See Arduino/SOURCES.txt for the
 sketch libraries. No download is needed to build the sketch.
@@ -80,7 +108,7 @@ AVR platform URL and compiler source locations are included below.
 Drivers/Arduino contains unmodified Arduino and Genuino INF files and
 signed catalogs from Arduino AVR Boards 1.8.8. The INF files are GPL v2
 or later. See Drivers/Arduino/COPYING. Windows supplies usbser.sys.
-Neither launcher installs drivers. See Arduino/START.html for USB setup.
+No launcher installs drivers. See Arduino/START.html for USB setup.
 
 Drivers/WCH/CH341SER.EXE is the original signed WCH CH340/CH341 installer,
 version 4.0, copyright WCH (Nanjing Qinheng Microelectronics Co., Ltd.).
@@ -96,11 +124,12 @@ can change and is not always reachable from the GitHub build runner.
             return verified_input(bundled, False, name, url, expected)
         return verified_input(cache, fetch, name, url, expected)
 
-    # Never copy settings from an installed IDE. Supply local indexes so the
-    # first invocation can initialize the CLI without a package index download.
-    for name in ("Compile.cmd", "Upload.cmd"):
+    add_recovery(archive)
+    for name in ("Compile.cmd", "Upload.cmd", "Backup.cmd", "Restore.cmd"):
         launcher = (HERE / name).read_text(encoding="ascii")
         archive.writestr(name, launcher.replace("\n", "\r\n"))
+    # Never copy settings from an installed IDE. Supply local indexes so the
+    # first invocation can initialize the CLI without a package index download.
     archive.writestr("Windows/arduino-cli.yaml", "{}\n")
     archive.writestr("Windows/data/package_index.json", '{"packages":[]}\n')
     archive.writestr("Windows/data/library_index.json", '{"libraries":[]}\n')

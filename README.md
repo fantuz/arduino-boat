@@ -10,7 +10,9 @@ For offline use, extract the whole ZIP and open `WindBridge05-simulator.html`. K
 
 **To compile on Windows**, double-click `Compile.cmd` in the extracted folder. The kit includes a portable Arduino CLI, the Mega 2560 toolchain, the editable v0.5 sketch and seven library folders. Compiling needs no installation, internet or connected board. UTFT 2.83 is supplied under CC BY-NC-SA 3.0 for noncommercial use.
 
-**To upload by USB**, read `Arduino/START.html` or the [offline upload guide](docs/lcd05.md#upload-to-the-mega-2560-by-usb). Try `.\Upload.cmd test` without a board first. A real upload replaces the running sketch. Use a spare Mega and keep the original box disconnected. The kit includes AVRDUDE and signed Arduino, Genuino and WCH CH340/CH341 driver packages. Installing a missing driver may require administrator approval.
+**Before replacing an existing sketch**, read the [backup and restore guide](docs/firmware-recovery.md#offline-mega-2560-backup-and-restore). For an identified stock Mega 2560, run `Backup.cmd`, copy the private backup folder to another disk and run `.\Restore.cmd check` on the copy. Uploading does not automatically back up the board. Opening USB resets it.
+
+**To upload by USB**, read `Arduino/START.html` or the [offline upload guide](docs/lcd05.md#upload-to-the-mega-2560-by-usb). Try `.\Upload.cmd test` without a board first. A real upload replaces the running sketch. Use a spare Mega and keep the original box disconnected until identified and preserved. The kit includes AVRDUDE and signed Arduino, Genuino and WCH CH340/CH341 driver packages. Installing a missing driver may require administrator approval.
 
 [Download v0.5 branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.5.zip) · [Setup and tests](docs/windbridge05.md) · [Wiring guide](docs/wiring05.md) · [12-page wiring PDF](docs/wiring05/windbridge05.pdf) · [Pre-power checklist](docs/wiring05/checklist.png)
 

@@ -30,6 +30,19 @@ foreach ($board in 'arduino','genuino') {
 }
 Write-Host 'Verified Arduino and Genuino catalogs and WCH installer signatures.'
 
+# Launch the actual packaged .NET binary on Windows. Only use file-check
+# mode, which must reject an incomplete backup before looking for hardware.
+foreach ($file in 'Backup.cmd','Restore.cmd','Windows\Recovery\MegaRecovery.exe') {
+    if (!(Test-Path -LiteralPath "$root\$file")) { throw "Missing recovery tool: $file" }
+}
+$invalid = New-Item -ItemType Directory -Path "$root\Invalid backup"
+Set-Content -LiteralPath "$invalid\manifest.txt" -Value 'Invalid'
+$log = $invalid.FullName | & "$root\Restore.cmd" check 2>&1
+if ($LASTEXITCODE -ne 1 -or !($log -match 'Invalid backup header') -or $log -match 'All serial ports') {
+    throw "Unexpected recovery check result: $log"
+}
+Write-Host 'Packaged backup checker refused an incomplete backup without a serial connection.'
+
 $saved = @{}
 try {
     foreach ($name in 'HTTP_PROXY','HTTPS_PROXY','ARDUINO_NETWORK_PROXY','NO_PROXY') {

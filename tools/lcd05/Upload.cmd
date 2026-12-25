@@ -40,6 +40,7 @@ if defined TEST_ONLY (
 echo.
 echo REAL UPLOAD - Mega 2560 - %MODE%
 echo This replaces the current sketch. Keep the original 2021 box disconnected.
+echo To keep the existing sketch and settings, cancel and run Backup.cmd first.
 echo Use a spare Mega on the bench, isolated from the boat and all serial buses.
 echo Close serial monitors. Confirm the USB port in Device Manager.
 echo Press Enter at either prompt to cancel.

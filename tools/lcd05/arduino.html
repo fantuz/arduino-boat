@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
-<title>WindBridge 0.5 · Offline build and USB upload</title>
+<title>WindBridge 0.5 · Backup, restore, build and USB upload</title>
 <style>
 body{margin:0;background:#eff3f5;color:#162b39;font:16px/1.6 "Segoe UI",system-ui,sans-serif}
 main{max-width:50rem;margin:auto;padding:clamp(1rem,5vw,3rem);background:white;overflow-wrap:anywhere}
@@ -21,16 +21,34 @@ aside{background:#fff2d8;border-left:4px solid #b34d12;padding:.9em 1.1em}
 </style>
 </head>
 <body><main>
-<nav><a href="../WindBridge05-simulator.html">Simulator</a><a href="../wiring05.html">Wiring guide</a><a href="../wiring05/windbridge05.pdf">12 wiring sheets</a><a href="#upload">USB upload</a><a href="#drivers">USB drivers</a></nav>
+<nav><a href="../WindBridge05-simulator.html">Simulator</a><a href="../wiring05.html">Wiring guide</a><a href="../wiring05/windbridge05.pdf">12 wiring sheets</a><a href="#backup">Backup and restore</a><a href="#upload">USB upload</a><a href="#drivers">USB drivers</a></nav>
 <h1>Build and upload WindBridge v0.5 offline</h1>
 <p>Use the included Windows compiler to build the <strong>Mega 2560</strong> firmware. No Arduino installation, internet connection, administrator privileges or connected board are required.</p>
 <h2>Compile on Windows</h2>
 <ol>
-<li>Extract the <strong>entire ZIP</strong> to a short, writable folder. Keep <code>Windows</code>, <code>Arduino</code>, <code>Drivers</code> and both command files together.</li>
+<li>Extract the <strong>entire ZIP</strong> to a short, writable folder. Keep <code>Windows</code>, <code>Arduino</code>, <code>Drivers</code> and all four command files together.</li>
 <li>In File Explorer, go up one level from this guide. Double-click <strong>Compile.cmd</strong> to build the sketch as saved. The first build can take a minute.</li>
 <li>Wait for <strong>Compiled successfully</strong>. Find the firmware in <code>Build\sketch\WindBridge05.ino.hex</code>. Press a key to close the window.</li>
 </ol>
 <aside><strong>Keep the original box disconnected.</strong> Compiling leaves the Mega untouched. A real upload replaces its running sketch. Use a spare Mega until the original firmware has been preserved.</aside>
+<h2 id="backup">Save the original firmware and EEPROM</h2>
+<p><strong>Run Backup.cmd before Upload.cmd.</strong> Upload does not create a backup automatically. Only proceed on an identified ATmega2560 with its stock bootloader. Opening USB resets the board and can restart its sketch. If live state matters, leave it alone.</p>
+<ol>
+<li>Photograph the board and wiring. With power off, isolate the bare Mega from the vessel, shields and external equipment. Leave RX0 and TX0 free. Power it only from a USB data cable. Close serial monitors and identify its COM port in Device Manager.</li>
+<li>Double-click <strong>Backup.cmd</strong> in the extracted folder. Enter the Mega’s port, then type <code>BACKUP COM7</code> using your port number. Keep USB connected. Two reads can take a few minutes.</li>
+<li>Wait for <strong>Backup verified</strong>. Open <code>%USERPROFILE%\WindBridge-Backups</code> in File Explorer. Each dated folder contains <code>flash.bin</code> (262,144 bytes), <code>eeprom.bin</code> (4,096 bytes) and <code>manifest.txt</code> with SHA-256 checksums. Keep these files private and copy the entire folder to a second disk.</li>
+<li>From PowerShell in the kit folder, run <code>.\Restore.cmd check</code>. Paste the copied folder’s full path to check the files without opening USB. Keep a note of the correct board and backup date. Only trust your own copies.</li>
+</ol>
+<p><strong>If either check fails, stop before uploading.</strong> Partial files or an unrecognized bootloader are insufficient. Stock support is checked against the Mega bootloader in Arduino AVR Boards 1.8.8. Older or modified bootloaders can misread EEPROM or ignore writes. Seek a qualified read-only ISP backup if the tool cannot confirm the board. Never erase it or change protection settings to recover data.</p>
+<p>The utility saves compiled code and settings. It cannot recover source text, running RAM or the USB interface chip’s firmware. A reset may change EEPROM if the original sketch writes at startup. A successful file check cannot test the physical board.</p>
+<h2>Restore a verified backup</h2>
+<p><strong>Restore replaces the program and EEPROM settings.</strong> Use the same isolated Mega. A COM number does not identify a particular board. Disconnect other serial devices first.</p>
+<ol>
+<li>Double-click <strong>Restore.cmd</strong>. Select the dated backup by number or paste its full folder path. Check the displayed folder and hashes.</li>
+<li>Enter the correct port and type <code>RESTORE COM7</code> using that port. A blank answer cancels. The tool saves a new <code>before-restore</code> backup and checks the target before writing.</li>
+<li>Keep power stable until <strong>Restore verified</strong> appears. The tool checks flash before writing EEPROM, then reads settings back. Test the isolated board before reconnecting anything.</li>
+</ol>
+<p>The bootloader, fuses and locks are never written. The tool stops if the upper 8 KiB of the application differs because the stock USB bootloader cannot reliably erase that region. If interrupted, leave the board isolated, keep both backups and investigate before retrying. There is no automatic rollback.</p>
 <h2>Test the display and NMEA listener</h2>
 <p>In the folder containing <code>Compile.cmd</code>, open PowerShell. Run the second command to force the colour LCD, rotary encoder, motion input and NMEA listener without editing the sketch. The first command uses your saved settings.</p>
 <pre>.\Compile.cmd sketch
@@ -57,7 +75,7 @@ aside{background:#fff2d8;border-left:4px solid #b34d12;padding:.9em 1.1em}
 </ul>
 <p>Installing a driver changes Windows and may require administrator approval. Some managed PCs restrict command scripts, Windows PowerShell, USB access or older signed drivers. Test the actual PC and spare board offline before departure.</p>
 <h2>If the build fails</h2>
-<p>The tools target Windows 10 and 11 PCs that can run 32-bit Windows programs and command scripts. A managed PC may restrict downloaded tools. Use an approved computer. If you see a path error, extract again to a shorter folder name using plain letters. If you move the kit, you can discard the generated <code>Build</code> folder and rebuild. Ignore old HEX files after a failed run. Save edits outside the kit before replacing it.</p>
+<p>The tools target Windows 10 and 11 PCs that can run 32-bit Windows programs and command scripts. Recovery uses the Windows .NET Framework 4.x runtime. A managed PC may restrict downloaded tools. Use an approved computer. If you see a path error, extract again to a shorter folder name using plain letters. If you move the kit, you can discard the generated <code>Build</code> folder and rebuild. Ignore old HEX files after a failed run. Save edits outside the kit before replacing it.</p>
 <p>The kit includes Arduino CLI 1.6.0, Arduino AVR Boards 1.8.8 for the Mega 2560, AVR GCC 7.3.0 and AVRDUDE 8.0-arduino.1. See <a href="../Windows/SOURCES.txt">tool sources, licenses and checksums</a> and the <code>Windows/Notices</code> and <code>Windows/Sources</code> folders.</p>
 <h2>Optional Arduino IDE or installed CLI</h2>
 <p>To use your own Arduino installation on Windows, macOS or Linux, prepare Arduino AVR Boards 1.8.8 in advance. The portable compiler works independently of that installation.</p>
