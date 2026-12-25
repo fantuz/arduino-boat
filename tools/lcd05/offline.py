@@ -6,6 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from arduino_kit import add_sketchbook, dependencies
 from offline_guide import render_guide
+from windows_kit import add_windows
 
 ROOT = Path(__file__).resolve().parents[2]
 ENTRY = "WindBridge05-simulator.html"
@@ -20,15 +21,13 @@ def offline_page(page):
     markup = markup.replace('href="https://fantuz.github.io/arduino-boat/wiring05/',
                             'href="wiring05/')
     markup = markup.replace("</title>", " · Offline</title>", 1)
-    markup = markup.replace('<span id="sourceLabel">',
-                            '<a href="Arduino/START.html" target="_blank" rel="noopener">'
-                            'Arduino sketch and libraries ↗</a><span id="sourceLabel">', 1)
 
     # Neither ZIP is needed once extracted. Link to the local previews instead.
     for control, target, label, icon in [
         ("offlineZip", "lcd05.png", "LCD pages", "grid"),
         ("wiringGuide", "wiring05.html", "Wiring guide ↗", None),
         ("wiringZip", PDF, "All 12 sheets (PDF)", "document"),
+        ("toolsSource", "Arduino/START.html", "Arduino sketch and libraries ↗", None),
     ]:
         style = ' class="resourceAction"' if icon else ""
         svg = f'<svg aria-hidden="true"><use href="#{icon}"/></svg>' if icon else ""
@@ -54,7 +53,8 @@ def package(docs, output, cache, fetch):
         for name in ["lcd05.png", *images, PDF, *drawings]:
             archive.write(docs / name, name)
         add_sketchbook(archive, libraries)
-    print(f"Packaged {output} with simulator, LCDs, guide, PDF, 12 diagrams and the Arduino sketchbook.")
+        add_windows(archive, cache, fetch)
+    print(f"Packaged {output} with simulator, LCDs, wiring, sketchbook and portable Windows compiler.")
 
 
 if __name__ == "__main__":
@@ -62,6 +62,6 @@ if __name__ == "__main__":
     parser.add_argument("--docs", type=Path, default=ROOT / "docs")
     parser.add_argument("--out", type=Path, default=ROOT / "build/lcd05/WindBridge05-offline.zip")
     parser.add_argument("--cache", type=Path, default=ROOT / "build/arduino-kit")
-    parser.add_argument("--fetch", action="store_true", help="Download missing pinned library archives")
+    parser.add_argument("--fetch", action="store_true", help="Download missing pinned libraries and tools")
     args = parser.parse_args()
     package(args.docs, args.out, args.cache, args.fetch)

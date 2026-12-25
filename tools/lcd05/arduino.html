@@ -23,20 +23,30 @@ aside{background:#fff2d8;border-left:4px solid #b34d12;padding:.9em 1.1em}
 <body><main>
 <nav><a href="../WindBridge05-simulator.html">Simulator</a><a href="../wiring05.html">Wiring guide</a><a href="../wiring05/windbridge05.pdf">12 wiring sheets</a></nav>
 <h1>Build WindBridge v0.5 offline</h1>
-<p>This <code>Arduino</code> folder is a sketchbook for the <strong>Mega 2560</strong>. Open <code>WindBridge05/WindBridge05.ino</code> in Arduino IDE. Keep the whole sketch folder, including its <code>src</code> subfolder, alongside <code>libraries</code>.</p>
-<aside><strong>Before leaving shore</strong>, install Arduino IDE or Arduino CLI and <strong>Arduino AVR Boards 1.8.8</strong> using Boards Manager. The ZIP includes the sketch and libraries. The compiler, board platform and USB drivers are separate. Try Verify with the computer offline and the Mega disconnected.</aside>
-<h2>Verify in Arduino IDE</h2>
+<p>Use the included Windows compiler to build the <strong>Mega 2560</strong> firmware. No Arduino installation, internet connection, administrator privileges or connected board are required.</p>
+<h2>Compile on Windows</h2>
 <ol>
-<li>Extract the entire ZIP to a short, writable path. Keep a backup of any edits before unpacking a newer build.</li>
-<li>In Preferences, note the current <strong>Sketchbook location</strong> and temporarily select this extracted <code>Arduino</code> folder. Restart the IDE. This lets you use the supplied libraries without replacing any in your usual sketchbook.</li>
-<li>Open the sketch from disk. Select <strong>Arduino AVR Boards → Arduino Mega or Mega 2560</strong> and <strong>ATmega2560</strong>. Choose <strong>Verify</strong>. No port is required. Restore your usual sketchbook location when finished.</li>
+<li>Extract the <strong>entire ZIP</strong> to a short, writable folder. Keep <code>Windows</code>, <code>Arduino</code> and <code>Compile.cmd</code> together.</li>
+<li>In File Explorer, go up one level from this guide. Double-click <strong>Compile.cmd</strong> to build the sketch as saved. The first build can take a minute.</li>
+<li>Wait for <strong>Compiled successfully</strong>. Find the firmware in <code>Build\sketch\WindBridge05.ino.hex</code>. Press a key to close the window.</li>
 </ol>
-<h2>Verify with Arduino CLI</h2>
-<p>Open a terminal in the extracted <code>Arduino</code> folder. With Arduino CLI on your path, run either command. The first uses the sketch settings. The second tests the colour LCD, encoder, motion input and NMEA listener. Both compile without uploading.</p>
+<aside><strong>Compile only.</strong> This leaves the Mega untouched. Uploading requires a separate uploader and a suitable USB driver. Try a build with the laptop offline before leaving shore.</aside>
+<h2>Test the display and NMEA listener</h2>
+<p>In the folder containing <code>Compile.cmd</code>, open PowerShell. Run the second command to force the colour LCD, rotary encoder, motion input and NMEA listener without editing the sketch. The first command uses your saved settings.</p>
+<pre>.\Compile.cmd sketch
+.\Compile.cmd listener</pre>
+<p>The second build goes to <code>Build\listener\WindBridge05.ino.hex</code>. Edit <code>Arduino/WindBridge05/WindBridge05.ino</code> and its adjacent files in a text editor. Save and compile again.</p>
+<h2>If the build fails</h2>
+<p>The tools target Windows 10 and 11 PCs that can run 32-bit Windows programs and command scripts. A managed PC may restrict downloaded tools. Use an approved computer. If you see a path error, extract again to a shorter folder name using plain letters. If you move the kit, you can discard the generated <code>Build</code> folder and rebuild. Ignore old HEX files after a failed run. Save edits outside the kit before replacing it.</p>
+<p>The kit includes Arduino CLI 1.6.0, Arduino AVR Boards 1.8.8 for the Mega 2560, AVR GCC 7.3.0 and supporting tools. See <a href="../Windows/SOURCES.txt">tool sources, licenses and checksums</a> and the <code>Windows/Notices</code> and <code>Windows/Sources</code> folders.</p>
+<h2>Optional Arduino IDE or installed CLI</h2>
+<p>To use your own Arduino installation on Windows, macOS or Linux, prepare Arduino AVR Boards 1.8.8 in advance. The portable compiler works independently of that installation.</p>
+<ol>
+<li>In Preferences, note the current <strong>Sketchbook location</strong> and temporarily select this extracted <code>Arduino</code> folder. Restart the IDE. This lets you use the supplied libraries without replacing any in your usual sketchbook.</li>
+<li>Open <code>WindBridge05/WindBridge05.ino</code>. Select <strong>Arduino AVR Boards → Arduino Mega or Mega 2560</strong> and <strong>ATmega2560</strong>. Choose <strong>Verify</strong>. No port is required. Restore your usual sketchbook location when finished.</li>
+</ol>
+<p>With your own Arduino CLI on the path, run this from the extracted <code>Arduino</code> folder.</p>
 <pre>arduino-cli compile -b arduino:avr:mega --libraries libraries WindBridge05</pre>
-<pre>arduino-cli compile -b arduino:avr:mega --libraries libraries --build-property "compiler.cpp.extra_flags=-DBW_SOURCE=Listener -DBW_PANEL=1" WindBridge05</pre>
-<p>On a standard Windows Arduino IDE 2 installation, PowerShell can also invoke the bundled CLI directly.</p>
-<pre>&amp; "C:\Program Files\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" compile -b arduino:avr:mega --libraries libraries WindBridge05</pre>
 <h2>Working on the boat</h2>
 <p>Start with the supplied USB demo. Edit <code>WindBridge05/Profile.h</code> for a build profile and <code>WindBridge05/Pins.h</code> for assignments. Keep field transmitters and CAN disabled until the wiring and identities are verified. Check the <a href="../wiring05/checklist.png">pre-power checklist</a> before connecting anything.</p>
 <p>The simulator and drawings are snapshots of the downloaded build. Changes to the sketch on disk do not update them. Keep a record of any changed pins before using the diagrams again.</p>

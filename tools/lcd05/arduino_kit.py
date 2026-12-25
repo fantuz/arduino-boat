@@ -4,6 +4,7 @@ from io import BytesIO
 from pathlib import Path
 import re
 import tarfile
+from time import sleep
 from urllib.request import urlopen
 from zipfile import ZipFile
 
@@ -33,26 +34,39 @@ LGPL = ("LGPL-2.1.txt", "https://raw.githubusercontent.com/spdx/license-list-dat
         "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2")
 
 
+def verified_input(cache, fetch, name, url, expected):
+    """Verify each input before reading any members or caching a new download."""
+    path = cache / name
+    if path.is_file():
+        data = path.read_bytes()
+    elif fetch:
+        for attempt in range(3):
+            print(f"Downloading {name}", flush=True)
+            try:
+                with urlopen(url, timeout=90) as response:
+                    data = response.read()
+                break
+            except OSError:
+                if attempt == 2:
+                    raise
+                sleep(2 ** attempt)
+    else:
+        raise FileNotFoundError(f"Missing {name}. Run offline.py --fetch once while online.")
+    if sha256(data).hexdigest() != expected:
+        raise ValueError(f"Unexpected SHA-256 for {name}. Check the upstream source before repackaging.")
+    if not path.exists():
+        cache.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return data
+
+
 def dependencies(cache, fetch):
     """Read only the pinned, verified inputs. No archive is extracted or executed."""
     files = {}
     records = []
 
     def verified(name, url, expected):
-        path = cache / name
-        if path.is_file():
-            data = path.read_bytes()
-        elif fetch:
-            print(f"Downloading {name}", flush=True)
-            with urlopen(url, timeout=60) as response:
-                data = response.read()
-        else:
-            raise FileNotFoundError(f"Missing {name}. Run offline.py --fetch once while online.")
-        if sha256(data).hexdigest() != expected:
-            raise ValueError(f"Unexpected SHA-256 for {name}. Check the upstream source before repackaging.")
-        if not path.exists():
-            cache.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
+        data = verified_input(cache, fetch, name, url, expected)
         records.append(f"{name}\n{url}\nSHA-256 {expected}\n")
         return data
 
@@ -65,8 +79,7 @@ def dependencies(cache, fetch):
                 if root == prefix and re.fullmatch(pattern, name):
                     files[f"libraries/{library}/{name}"] = src.read(item)
 
-    # Only the AVR libraries used by the Mega. Keep the platform and compiler
-    # under Boards Manager's control and leave drivers and tools out of the ZIP.
+    # The sketchbook works independently of the optional Windows tools.
     with tarfile.open(fileobj=BytesIO(verified(*AVR)), mode="r:bz2") as src:
         for member in src:
             _, _, name = member.name.partition("/")

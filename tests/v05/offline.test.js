@@ -58,6 +58,10 @@ async function test(browser, file) {
   const [build] = await Promise.all([page.waitForEvent("popup"), page.locator("footer a").click()]);
   await build.locator("h1").waitFor();
   assert.match(await build.locator("main").innerText(), /WindBridge05\/WindBridge05\.ino/);
+  assert.match(await build.locator("main").innerText(), /Compile\.cmd listener/);
+  for (const name of ["Compile.cmd", "Windows/arduino-cli.exe", "Windows/SOURCES.txt"]) {
+    assert.ok(fs.statSync(new URL(name, entry)).size > 0, name);
+  }
   for (const url of await build.locator("a[href]").evaluateAll(items => items.map(a => a.href))) {
     assert.ok(url.startsWith(local("./")), "Nonlocal build guide link: " + url);
     assert.ok(fs.statSync(fileURLToPath(url)).isFile(), url);

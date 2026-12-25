@@ -64,6 +64,7 @@ async function checkDownloads(page, width) {
   await offline.click({trial:true});
   assert.equal(await pdf.getAttribute("href"), base + "wiring05/windbridge05.pdf");
   assert.equal(await offline.getAttribute("href"), base + "WindBridge05-offline.zip");
+  assert.equal(await page.locator("#toolsSource").getAttribute("href"), base + "Windows-sources.txt");
 
   const dialog = page.locator("dialog#wiring:modal");
   const lcd = page.locator("#lcd");

@@ -2,11 +2,11 @@
 
 **[Launch the simulator in your browser](https://fantuz.github.io/arduino-boat/)**. It starts in **Demo → Under sail**. Click the knob to try the four LCD pages. No download or Arduino is needed.
 
-Select **Offline simulator** on the [live page](https://fantuz.github.io/arduino-boat/) or [download the complete offline ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip). The Arduino sketch, libraries, simulator, LCD screenshots, wiring guide, diagrams and PDF all come from the same build.
+Select **Offline simulator** on the [live page](https://fantuz.github.io/arduino-boat/) or [download the complete offline ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) (about 76 MB). It includes the portable Windows compiler, Arduino sketch, libraries, simulator, LCD screenshots, wiring guide, diagrams and PDF. [ZIP checksum](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip.sha256) · [Windows tool sources](https://fantuz.github.io/arduino-boat/Windows-sources.txt)
 
 ## Use the simulator without internet
 
-1. Extract the **entire ZIP** to a new folder. Keep `Arduino/`, `wiring05.html`, `wiring05/`, `lcd05.png` and `lcd05/` alongside `WindBridge05-simulator.html`.
+1. Extract the **entire ZIP** to a short, writable folder. Keep `Compile.cmd`, `Windows/`, `Arduino/` and all the wiring and LCD files alongside `WindBridge05-simulator.html`.
 2. Open **`WindBridge05-simulator.html`** in a desktop browser. No server or installation is needed.
 3. Choose **Wiring diagrams** (**Diagrams** on phones) to open any of the 12 full-size sheets or the **Wiring guide**. **Wiring PDF** opens the printable set. If your browser uses an external PDF viewer, you can also open `wiring05/windbridge05.pdf` directly.
 4. Choose **LCD pages** to view all four screens. Individual 480 × 320 screenshots are in `lcd05/`.
@@ -18,9 +18,18 @@ The [standalone HTML in the repository](WindBridge05-simulator.html) and [source
 
 ## Compile the Mega sketch offline
 
-Before going offline, install Arduino IDE or [Arduino CLI](https://docs.arduino.cc/arduino-cli/commands-reference/arduino-cli_compile/) and **Arduino AVR Boards 1.8.8**. Verify once on the computer you will take aboard. The compiler, board platform, AVR system headers and USB drivers are supplied separately. No Arduino Library Manager downloads are required.
+On a Windows 10 or 11 PC that runs 32-bit Windows applications and command scripts, **double-click `Compile.cmd`** after extraction. The kit uses Arduino CLI 1.6.0, Arduino AVR Boards 1.8.8 and AVR GCC 7.3.0 for the ATmega2560. It needs no installed IDE, internet connection, administrator privileges or connected Mega. Test once offline before departure. Other platforms can use the simulator and the editable sources.
 
-Open `Arduino/START.html` for local instructions. For the IDE, temporarily select the extracted `Arduino` folder as the sketchbook location, restart the IDE and open `Arduino/WindBridge05/WindBridge05.ino`. Select the Mega 2560 and choose **Verify**. Alternatively, run this command inside the extracted `Arduino` folder, leaving your existing sketchbook alone.
+Open `Arduino/START.html` for local instructions. In PowerShell, run either command from the folder containing `Compile.cmd`.
+
+| Command | Build | Output |
+| --- | --- | --- |
+| `.\Compile.cmd sketch` | Saved sketch settings, same as double-clicking | `Build\sketch\WindBridge05.ino.hex` |
+| `.\Compile.cmd listener` | Colour LCD and NMEA listener | `Build\listener\WindBridge05.ino.hex` |
+
+The launcher keeps the tool settings, libraries and build cache in the extracted folder. You can discard the generated `Build` folder before moving the kit or to force a clean build. Only use output from a successful build. Uploading requires a separate uploader and suitable USB driver. The ZIP includes the [tool source list](https://fantuz.github.io/arduino-boat/Windows-sources.txt) in `Windows/SOURCES.txt`, license texts, source archives and AVR build scripts. To check the ZIP before extraction, compare the published checksum above with `Get-FileHash .\WindBridge05-offline.zip -Algorithm SHA256`.
+
+**Optional installed tools.** If you prefer Arduino IDE or [your own CLI](https://docs.arduino.cc/arduino-cli/commands-reference/arduino-cli_compile/), install Arduino AVR Boards 1.8.8 in that environment before going offline. For the IDE, temporarily select the extracted `Arduino` folder as the sketchbook location, restart the IDE and open `Arduino/WindBridge05/WindBridge05.ino`. Select the Mega 2560 and choose **Verify**. Alternatively, run this command inside the extracted `Arduino` folder.
 
 ~~~sh
 arduino-cli compile -b arduino:avr:mega --libraries libraries WindBridge05
@@ -114,7 +123,7 @@ node tests/v05/browser.test.js
 node tests/v05/browser.test.js docs/WindBridge05-simulator.html
 ~~~
 
-To package the snapshots in `docs/` and the matching checked-out sources, run these commands from the repository root. The first packaging run uses `--fetch` to obtain [pinned public archives](../tools/lcd05/arduino_kit.py). Later runs can omit it to reuse the verified `build/arduino-kit/` cache without a connection. End users can just extract the published ZIP.
+To package the snapshots in `docs/` and the matching checked-out sources, run these commands from the repository root with Python 3.9 or newer. The first packaging run uses `--fetch` to obtain pinned [libraries](../tools/lcd05/arduino_kit.py) and [Windows tool archives](../tools/lcd05/windows_kit.py). Later runs can omit it to reuse the verified `build/arduino-kit/` cache without a connection. End users can just extract the published ZIP.
 
 ~~~sh
 python -m pip install -r docs/wiring05-requirements.txt
@@ -124,6 +133,6 @@ node tests/v05/offline.test.js build/lcd05/extracted/WindBridge05-simulator.html
 python -B tests/v05/compile.py --kit build/lcd05/extracted/Arduino
 ~~~
 
-The release workflow installs the Mega toolchain on the runner before isolating the compiler from the network. It compares the extracted sources with the repository, uses an empty user sketchbook and checks all seven library paths in the combined build. It compiles 12 configurations and checks nine invalid configurations. Nothing is uploaded to a board.
+The Linux job installs the Mega toolchain on the runner before isolating the compiler from the network. It compares the extracted sources with the repository, uses an empty user sketchbook and checks all seven library paths in the combined build. It compiles 12 configurations and checks nine invalid configurations. A [Windows test](../tests/v05/portable.ps1) then extracts the same ZIP destined for Pages in a fresh path containing spaces. It runs both portable builds with download proxies blocked, checks that the compiler, hardware and libraries came from the kit and checks for distinct, complete HEX files. Deployment waits for both jobs. Nothing is uploaded to a board.
 
 See also [the panel build guide](windbridge05.md), [navigation details](nav05.md) and [motion and controls](motion05.md).
