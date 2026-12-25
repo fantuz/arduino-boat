@@ -7,6 +7,52 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 
+async function captureScreens(page, preview) {
+  // Reset and freeze in one browser task. The demo has already supplied
+  // its first 630 ms of data, independent of CI speed or keyboard timing.
+  const captures = await page.evaluate(() => {
+    const click = id => document.getElementById(id).click();
+    click("reset");
+    click("pause");
+    for (let i = 0; i < 16; ++i) click("inc");
+    const lcd = document.getElementById("lcd");
+    const sheet = document.createElement("canvas");
+    sheet.width = 976;
+    sheet.height = 656;
+    const ctx = sheet.getContext("2d");
+    ctx.fillStyle = "#26323e";
+    ctx.fillRect(0, 0, sheet.width, sheet.height);
+    const images = Array.from(document.querySelectorAll(".pages button"), (button, i) => {
+      button.click();
+      ctx.drawImage(lcd, 4 + (i % 2) * 488, 4 + Math.floor(i / 2) * 328);
+      return {text: lcd.getAttribute("aria-label"), data: lcd.toDataURL("image/png")};
+    });
+    return {images, sheet: sheet.toDataURL("image/png")};
+  });
+
+  function png(data, width, height) {
+    const bytes = Buffer.from(data.split(",")[1], "base64");
+    assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(bytes.readUInt32BE(16), width);
+    assert.equal(bytes.readUInt32BE(20), height);
+    return bytes;
+  }
+  const names = ["wind", "navigation", "motion", "diagnostics"];
+  const {dir, name} = path.parse(preview);
+  const folder = path.join(dir, name);
+  assert.equal(captures.images.length, names.length);
+  assert.equal(new Set(captures.images.map(img => img.data)).size, names.length);
+  fs.mkdirSync(folder, {recursive:true});
+  captures.images.forEach(({text, data}, i) => {
+    const title = text.split("\n")[0];
+    assert.ok(title.endsWith((i + 1) + "/4") && title.includes(names[i].toUpperCase()), title);
+    assert.match(text, /REF 016 T/);
+    fs.writeFileSync(path.join(folder, names[i] + ".png"), png(data, 480, 320));
+  });
+  fs.writeFileSync(preview, png(captures.sheet, 976, 656));
+  console.log("Captured four native LCDs and the combined preview.");
+}
+
 async function test(browser) {
   const page = await browser.newPage({viewport:{width:1366,height:840}});
   page.setDefaultTimeout(5000);
@@ -70,25 +116,7 @@ async function test(browser) {
   await click("#dec");
   await has("016 T");
 
-  if (process.env.LCD_PREVIEW) {
-    // Compose native-resolution framebuffer snapshots without resampling.
-    await page.evaluate(() => {
-      const sheet = document.createElement("canvas");
-      sheet.width = 976;
-      sheet.height = 656;
-      window.sheet = sheet;
-      const ctx = sheet.getContext("2d");
-      ctx.fillStyle = "#26323e";
-      ctx.fillRect(0,0,sheet.width,sheet.height);
-    });
-    for (let i=0;i<4;i++) {
-      await key(String(i+1));
-      await page.evaluate(i => window.sheet.getContext("2d").drawImage(
-        document.querySelector("#lcd"), 488*(i%2)+4, 328*Math.floor(i/2)+4), i);
-    }
-    const png = await page.evaluate(() => window.sheet.toDataURL("image/png").split(",")[1]);
-    fs.writeFileSync(process.env.LCD_PREVIEW, Buffer.from(png,"base64"));
-  }
+  if (process.env.LCD_PREVIEW) await captureScreens(page, process.env.LCD_PREVIEW);
 
   await key("1");
   await click("#pause");

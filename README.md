@@ -2,7 +2,7 @@
 
 ## WindBridge05 · Mega 2560 colour panel
 
-**[Launch the LCD simulator](https://fantuz.github.io/arduino-boat/)** · [Controls and NMEA replay guide](docs/lcd05.md) · [Offline HTML](docs/WindBridge05-simulator.html)
+**[Launch the LCD simulator](https://fantuz.github.io/arduino-boat/)** · [Download the offline simulator and screenshots](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) · [All four LCD pages](docs/lcd05.png) · [Controls and NMEA replay](docs/lcd05.md)
 
 Click the knob to cycle through the four pages, scroll over it to change the reference, or open Replay to try your own NMEA log. The demo runs in your browser without a Mega.
 

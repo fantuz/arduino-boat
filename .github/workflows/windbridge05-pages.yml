@@ -7,6 +7,7 @@ on:
       - 'examples/WindBridge05/**'
       - 'src/**'
       - 'tools/lcd05/**'
+      - '!tools/lcd05/firmware.js'
       - 'tests/v05/*.test.js'
       - '.github/workflows/windbridge05-pages.yml'
 
@@ -48,16 +49,38 @@ jobs:
           node tests/v05/feeds.test.js
           node tests/v05/serial.test.js
 
-      - name: Exercise the packaged simulator in Chrome
+      - name: Test the packaged simulator and capture the four LCD pages in Chrome
         run: |
           npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.66.1
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           LCD_BROWSER="$(command -v google-chrome)"
           export LCD_BROWSER
+          export LCD_PREVIEW="$RUNNER_TEMP/site/lcd05.png"
           node tests/v05/browser.test.js "$RUNNER_TEMP/site/index.html"
           sha256sum "$RUNNER_TEMP/site/index.html"
 
-      - name: Upload the tested page only
+      - name: Package the same HTML and screenshots for offline use
+        run: |
+          site="$RUNNER_TEMP/site"
+          snapshot="$RUNNER_TEMP/snapshot"
+          mkdir -p "$snapshot/docs" "$snapshot/tools/lcd05"
+          cp tools/lcd05/firmware.js "$snapshot/tools/lcd05/"
+          cp "$site/index.html" "$snapshot/docs/WindBridge05-simulator.html"
+          cp -R "$site/lcd05.png" "$site/lcd05" "$snapshot/docs/"
+          cd "$snapshot/docs"
+          python3 -m zipfile -c "$site/WindBridge05-offline.zip" WindBridge05-simulator.html lcd05.png lcd05
+          unzip -t "$site/WindBridge05-offline.zip"
+          unzip -p "$site/WindBridge05-offline.zip" WindBridge05-simulator.html | cmp - "$site/index.html"
+
+      - name: Pass the tested files to the repository update job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lcd05-snapshot
+          path: ${{ runner.temp }}/snapshot
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload the simulator, offline ZIP and screenshots to Pages
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site
@@ -76,3 +99,45 @@ jobs:
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  snapshot:
+    needs: deploy
+    if: github.ref == 'refs/heads/feature/windbridge-v0.5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feature/windbridge-v0.5
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lcd05-snapshot
+          path: ${{ runner.temp }}/snapshot
+      - name: Refresh only the generated v0.5 files
+        shell: bash
+        run: |
+          # Allow intervening documentation edits, but never commit stale outputs
+          # over newer sketch, simulator, test or workflow changes.
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" HEAD ||
+             ! git diff --quiet "$GITHUB_SHA" HEAD -- examples/WindBridge05 src \
+               tools/lcd05 ':(exclude)tools/lcd05/firmware.js' 'tests/v05/*.test.js' \
+               .github/workflows/windbridge05-pages.yml; then
+            echo "Source has moved on. Skipping the older snapshot."
+            exit 0
+          fi
+          files=(
+            docs/WindBridge05-simulator.html tools/lcd05/firmware.js docs/lcd05.png
+            docs/lcd05/{wind,navigation,motion,diagnostics}.png
+          )
+          for file in "${files[@]}"; do
+            install -D -m 0644 "$RUNNER_TEMP/snapshot/$file" "$file"
+          done
+          git add -- "${files[@]}"
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Refresh WindBridge05 offline simulator and LCDs from ${GITHUB_SHA:0:12}"
+          git push origin HEAD:refs/heads/feature/windbridge-v0.5

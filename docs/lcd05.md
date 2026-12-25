@@ -2,11 +2,13 @@
 
 **[Launch the simulator in your browser](https://fantuz.github.io/arduino-boat/)**. It starts in **Demo → Under sail**. Click the knob to try the four LCD pages. No download or Arduino is needed.
 
-For offline use, open [WindBridge05-simulator.html](WindBridge05-simulator.html) on GitHub, choose **Download raw file**, then open the saved file in a desktop browser.
+**[Download the offline simulator and screenshots](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip)**. Extract the ZIP and open `WindBridge05-simulator.html` in a desktop browser. The HTML works on its own. The ZIP also includes the four 480 × 320 PNGs and a combined preview. For just the HTML, open [the standalone file](WindBridge05-simulator.html) on GitHub and choose **Download raw file**.
 
 If you extracted the repository, you can also open [tools/lcd05/index.html](../tools/lcd05/index.html). Keep the adjacent files together for this version.
 
 ![The four 480 × 320 display pages with a 016 degree reference](lcd05.png)
+
+[Wind](lcd05/wind.png) · [Navigation](lcd05/navigation.png) · [Motion](lcd05/motion.png) · [Diagnostics](lcd05/diagnostics.png)
 
 ## A first trip through the controls
 
@@ -54,9 +56,13 @@ Under sail and Across the bow use a fictional route and waypoint. Replay and Ser
 
 Push changes to `feature/windbridge-v0.5` to refresh the [live simulator](https://fantuz.github.io/arduino-boat/). The [Pages workflow](../.github/workflows/windbridge05-pages.yml) runs for the v0.5 sketch and its headers, shared library code under `src/`, the simulator under `tools/lcd05/`, its JavaScript tests and the workflow itself. Documentation-only changes and pushes to other branches, including v0.4, do not trigger it.
 
-GitHub Actions compiles the sketch in the Listener configuration, tests the WebAssembly firmware, NMEA inputs and simulated serial adapter, then runs the packaged page in Chrome. Only the tested `index.html` is published. A failed build or test leaves the last working site online. For intentional changes to screen labels, controls or sample readings, update the matching expectations in [the LCD test](../tests/v05/lcd.test.js) and [the browser test](../tests/v05/browser.test.js).
+GitHub Actions compiles the sketch in the Listener configuration, tests the WebAssembly firmware, NMEA inputs and simulated serial adapter, then runs the packaged page in Chrome. The browser pauses the synthetic sailing demo at a fixed instant with a 016° reference and captures the four displays. The live page and offline HTML have identical contents. Pages publishes them together with the [combined preview](https://fantuz.github.io/arduino-boat/lcd05.png) and individual screenshots. A failed build or test leaves the previous download and site online.
 
-Check [workflow runs on the v0.5 branch](https://github.com/fantuz/arduino-boat/actions?query=branch%3Afeature%2Fwindbridge-v0.5) for deployment status. The page source contains a `windbridge-revision` meta tag with the published commit ID. Refresh the tab after a successful deployment. The old `gh-pages` branch remains a static fallback. The workflow has no permission to commit generated files to the repository.
+After deployment, a separate job updates the standalone HTML, `tools/lcd05/firmware.js`, `docs/lcd05.png` and the four PNGs in `docs/lcd05/` on the v0.5 branch. Only this job has repository write permission. It skips unchanged files and superseded builds. The generated files do not trigger another build. Pull the latest v0.5 branch before your next edit to include the automatic commit.
+
+Check [workflow runs on the v0.5 branch](https://github.com/fantuz/arduino-boat/actions?query=branch%3Afeature%2Fwindbridge-v0.5) for status. Both HTML files carry the source commit ID in a `windbridge-revision` meta tag. The later snapshot commit refers to that same ID. Refresh an open tab or download the ZIP again to get the new version. The old `gh-pages` branch remains a static fallback.
+
+For intentional changes to screen labels, controls or sample readings, update the matching expectations in [the LCD test](../tests/v05/lcd.test.js) and [the browser test](../tests/v05/browser.test.js).
 
 ## Offline build and tests
 
@@ -75,7 +81,7 @@ node tests/v05/lcd.test.js
 node tests/v05/serial.test.js
 ~~~
 
-The Node checks use built-in modules. The optional browser test needs Playwright with Chromium. Set LCD_BROWSER to a local Edge or Chromium executable to use that installation. The test injects a virtual port before loading the page. Set LCD_PREVIEW to a PNG destination to capture a four-page sheet.
+The Node checks use built-in modules. The optional browser test needs Playwright with Chromium. Set `LCD_BROWSER` to a local Edge or Chromium executable to use that installation. The test injects a virtual port before loading the page. Set `LCD_PREVIEW` to a PNG destination such as `build/lcd05.png` to capture the sheet and write the individual pages to the adjacent `build/lcd05/` directory.
 
 ~~~sh
 node tests/v05/browser.test.js
