@@ -12,6 +12,8 @@ The [roadmap](docs/roadmap.md) separates legacy compatibility from the [v0.4 des
 
 ## Try WindBridge
 
+The [online simulator](https://fantuz.github.io/arduino-boat/) shows WindBridge 0.5, a newer version still in development on the [`feature/windbridge-v0.5` branch](https://github.com/fantuz/arduino-boat/tree/feature/windbridge-v0.5). The steps below install v0.2.0, the current release.
+
 1. In Arduino IDE install the [release ZIP](https://github.com/fantuz/arduino-boat/archive/refs/tags/v0.2.0.zip) with **Sketch → Include Library → Add .ZIP Library**. Open **File → Examples → BoatWind → WindBridge** and select Arduino Mega 2560.
 2. For a USB-only trial, change `#define BOAT_SOURCE Digital` to `#define BOAT_SOURCE Demo` in [BridgeConfig.h](examples/WindBridge/BridgeConfig.h). Upload and watch the 115200 baud console. The angle crosses 0° and a simulated outage exercises stale-data suppression.
 3. For real sensors, commission them with an original example below first. Select `Digital` or `Analog`, set the vane revision, adapter direction and bow offset, and measure the analog reference if used. WindBridge never changes a Modbus address.
