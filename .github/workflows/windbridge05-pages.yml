@@ -1,10 +1,11 @@
-name: WindBridge 0.5 simulator and wiring
+name: WindBridge 0.5 simulator, wiring and Arduino kit
 
 on:
   push:
     branches: ['feature/windbridge-v0.5']
     paths:
       - 'examples/WindBridge05/**'
+      - 'library.properties'
       - 'src/**'
       - 'tools/lcd05/**'
       - '!tools/lcd05/firmware.js'
@@ -30,7 +31,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/feature/windbridge-v0.5' && !github.event.deleted
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -102,13 +103,13 @@ jobs:
           unzip -t "$site/WindBridge05-wiring.zip"
           sha256sum windbridge05.pdf
 
-      - name: Bundle the matching wiring and test the extracted simulator offline
+      - name: Bundle the Arduino sources and wiring and test the extracted simulator offline
         shell: bash
         run: |
           export PYTHONPATH="$RUNNER_TEMP/wiring-libs"
           archive="$RUNNER_TEMP/site/WindBridge05-offline.zip"
           offline="$RUNNER_TEMP/offline check"
-          python3 -B tools/lcd05/offline.py --docs "$RUNNER_TEMP/snapshot/docs" --out "$archive"
+          python3 -B tools/lcd05/offline.py --fetch --docs "$RUNNER_TEMP/snapshot/docs" --out "$archive"
           unzip -q "$archive" -d "$offline"
           diff -r "$RUNNER_TEMP/site/wiring05" "$offline/wiring05"
           diff -r "$RUNNER_TEMP/site/lcd05" "$offline/lcd05"
@@ -117,6 +118,24 @@ jobs:
           LCD_BROWSER="$(command -v google-chrome)"
           export LCD_BROWSER
           node tests/v05/offline.test.js "$offline/WindBridge05-simulator.html"
+
+      - name: Prepare the Mega toolchain on the runner
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --silent --show-error -o cli.tar.gz \
+            https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0_Linux_64bit.tar.gz
+          echo '321ee249f44c78053234fec0f36101092bc6021bf24939e15e0cc2449c5ed250  cli.tar.gz' | sha256sum --check
+          tar -xzf cli.tar.gz arduino-cli
+          ./arduino-cli core update-index
+          ./arduino-cli core install arduino:avr@1.8.8
+
+      - name: Compile the extracted sketch with no network or user libraries
+        shell: bash
+        run: |
+          # Create an isolated network namespace, then drop privileges before running any project code.
+          sudo unshare --net -- runuser -u "$(id -un)" -- /usr/bin/python3 -B tests/v05/compile.py \
+            --cli "$RUNNER_TEMP/arduino-cli" --kit "$RUNNER_TEMP/offline check/Arduino"
 
       - name: Pass the tested files to the repository update job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -168,7 +187,7 @@ jobs:
           # Allow intervening documentation edits, but never commit stale outputs
           # over newer sketch, simulator, wiring, test or workflow changes.
           if ! git merge-base --is-ancestor "$GITHUB_SHA" HEAD ||
-             ! git diff --quiet "$GITHUB_SHA" HEAD -- examples/WindBridge05 src \
+             ! git diff --quiet "$GITHUB_SHA" HEAD -- examples/WindBridge05 src library.properties \
                tools/lcd05 ':(exclude)tools/lcd05/firmware.js' tests/v05 tests/run.py tools/panel05.py \
                docs/pins05.py docs/render_bridge05.py docs/render_bridge.py docs/render_wiring.py \
                docs/wiring05.md.in docs/wiring05-requirements.txt \

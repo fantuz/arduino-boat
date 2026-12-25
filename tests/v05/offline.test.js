@@ -22,6 +22,7 @@ async function test(browser, file) {
   const paused = await page.locator("#lcd").getAttribute("aria-label");
   const href = selector => page.locator(selector).evaluate(a => a.href);
   assert.equal(await href("header a[href$='lcd05.png']:visible"), local("lcd05.png"));
+  assert.equal(await href("footer a:visible"), local("Arduino/START.html"));
   assert.equal(await href("#wiringPdf:visible"), local("wiring05/windbridge05.pdf"));
   await page.locator("#wiringOpen").click();
   assert.equal(await href("#wiring a[href$='wiring05.html']:visible"), local("wiring05.html"));
@@ -54,10 +55,18 @@ async function test(browser, file) {
   assert.equal(sheet.url(), local("wiring05/checklist.png"));
   await sheet.close();
   await page.locator("#wiringClose").click();
+  const [build] = await Promise.all([page.waitForEvent("popup"), page.locator("footer a").click()]);
+  await build.locator("h1").waitFor();
+  assert.match(await build.locator("main").innerText(), /WindBridge05\/WindBridge05\.ino/);
+  for (const url of await build.locator("a[href]").evaluateAll(items => items.map(a => a.href))) {
+    assert.ok(url.startsWith(local("./")), "Nonlocal build guide link: " + url);
+    assert.ok(fs.statSync(fileURLToPath(url)).isFile(), url);
+  }
+  await build.close();
   assert.equal(page.url(), entry.href);
   assert.equal(await page.locator("#lcd").getAttribute("aria-label"), paused);
   assert.deepEqual(errors, []);
-  console.log("Verified offline simulator, LCD preview, guide, 12 local diagrams and PDF.");
+  console.log("Verified offline simulator, LCD preview, wiring and build guides, 12 diagrams and PDF.");
 }
 
 (async () => {

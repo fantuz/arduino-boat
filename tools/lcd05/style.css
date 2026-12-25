@@ -121,6 +121,7 @@ textarea{width:100%;padding:9px;resize:vertical;min-height:116px;font:12.5px/1.5
 .record b[data-code="3"]{color:#925200}
 .record b[data-code="4"],.record b[data-code="5"],#rejected.bad,#error{color:#b64223}
 footer{margin:17px 2px 0;flex-wrap:wrap;font-size:12px;gap:6px}
+footer a{color:var(--blue);font-size:14px;font-weight:600;padding:6px 0;text-underline-offset:3px}
 dialog{border:0;border-radius:16px;padding:26px;width:min(510px,92vw);color:inherit;box-shadow:0 10px 50px #07142330}
 dialog::backdrop{background:#12243370}
 dialog button{width:32px;height:32px}

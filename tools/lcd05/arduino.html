@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>WindBridge 0.5 · Offline Arduino build</title>
+<style>
+body{margin:0;background:#eff3f5;color:#162b39;font:16px/1.6 "Segoe UI",system-ui,sans-serif}
+main{max-width:50rem;margin:auto;padding:clamp(1rem,5vw,3rem);background:white;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:8px 24px;font-weight:600;font-size:.9rem}
+a{color:#095fc0;text-underline-offset:3px}
+h1,h2{line-height:1.2;letter-spacing:-.025em;break-after:avoid}
+h1{font-size:clamp(1.65rem,5vw,2.35rem)}
+h2{font-size:1.35rem;border-top:1px solid #dce3e8;margin-top:1.6em;padding-top:1em}
+li{margin:.5em 0}ol,ul{padding-left:1.4em}
+code,pre{font: .9rem/1.5 Consolas,monospace;background:#eff3f5;padding:.13em .3em;border-radius:4px}
+pre{padding:1em;white-space:pre-wrap}
+aside{background:#fff2d8;border-left:4px solid #b34d12;padding:.9em 1.1em}
+@media print{body{font-size:10pt}main{padding:0}nav{display:none}}
+</style>
+</head>
+<body><main>
+<nav><a href="../WindBridge05-simulator.html">Simulator</a><a href="../wiring05.html">Wiring guide</a><a href="../wiring05/windbridge05.pdf">12 wiring sheets</a></nav>
+<h1>Build WindBridge v0.5 offline</h1>
+<p>This <code>Arduino</code> folder is a sketchbook for the <strong>Mega 2560</strong>. Open <code>WindBridge05/WindBridge05.ino</code> in Arduino IDE. Keep the whole sketch folder, including its <code>src</code> subfolder, alongside <code>libraries</code>.</p>
+<aside><strong>Before leaving shore</strong>, install Arduino IDE or Arduino CLI and <strong>Arduino AVR Boards 1.8.8</strong> using Boards Manager. The ZIP includes the sketch and libraries. The compiler, board platform and USB drivers are separate. Try Verify with the computer offline and the Mega disconnected.</aside>
+<h2>Verify in Arduino IDE</h2>
+<ol>
+<li>Extract the entire ZIP to a short, writable path. Keep a backup of any edits before unpacking a newer build.</li>
+<li>In Preferences, note the current <strong>Sketchbook location</strong> and temporarily select this extracted <code>Arduino</code> folder. Restart the IDE. This lets you use the supplied libraries without replacing any in your usual sketchbook.</li>
+<li>Open the sketch from disk. Select <strong>Arduino AVR Boards → Arduino Mega or Mega 2560</strong> and <strong>ATmega2560</strong>. Choose <strong>Verify</strong>. No port is required. Restore your usual sketchbook location when finished.</li>
+</ol>
+<h2>Verify with Arduino CLI</h2>
+<p>Open a terminal in the extracted <code>Arduino</code> folder. With Arduino CLI on your path, run either command. The first uses the sketch settings. The second tests the colour LCD, encoder, motion input and NMEA listener. Both compile without uploading.</p>
+<pre>arduino-cli compile -b arduino:avr:mega --libraries libraries WindBridge05</pre>
+<pre>arduino-cli compile -b arduino:avr:mega --libraries libraries --build-property "compiler.cpp.extra_flags=-DBW_SOURCE=Listener -DBW_PANEL=1" WindBridge05</pre>
+<p>On a standard Windows Arduino IDE 2 installation, PowerShell can also invoke the bundled CLI directly.</p>
+<pre>&amp; "C:\Program Files\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" compile -b arduino:avr:mega --libraries libraries WindBridge05</pre>
+<h2>Working on the boat</h2>
+<p>Start with the supplied USB demo. Edit <code>WindBridge05/Profile.h</code> for a build profile and <code>WindBridge05/Pins.h</code> for assignments. Keep field transmitters and CAN disabled until the wiring and identities are verified. Check the <a href="../wiring05/checklist.png">pre-power checklist</a> before connecting anything.</p>
+<p>The simulator and drawings are snapshots of the downloaded build. Changes to the sketch on disk do not update them. Keep a record of any changed pins before using the diagrams again.</p>
+<h2>Included library sources</h2>
+<ul>
+<li><strong>BoatWind</strong> comes from the same project revision as the sketch. Its library metadata still says 0.2.0.</li>
+<li><strong>UTFT 2.83</strong> by Henning Karlsen, Rinky-Dink Electronics, © 2015–2018. The unmodified library sources, fonts, hardware headers, drivers and <a href="libraries/UTFT/License/License%20-%20CC%20BY-NC-SA%203.0%20-%20Legal.pdf">CC BY-NC-SA 3.0 license</a> are included for noncommercial use. Commercial use requires separate permission from the author. The library's examples, utilities and manuals are omitted.</li>
+<li><strong>NMEA2000 4.22.1</strong> and <strong>NMEA2000_mcp 1.1.2</strong> by Timo Lappalainen, Kave Oy and contributors, plus the <strong>CAN_BUS_Shield</strong> fork for the MCP2515. MIT notices are in the source headers, READMEs and <a href="libraries/CAN_BUS_Shield/License.txt">CAN driver license</a>. Keep these matched versions together.</li>
+<li><strong>Wire and SPI</strong> from Arduino AVR Boards 1.8.8, with original author notices and <a href="LGPL-2.1.txt">LGPL 2.1</a>. The AVR compiler supplies the EEPROM and watchdog headers.</li>
+</ul>
+<p><a href="SOURCES.txt">Upstream source URLs and SHA-256 checksums</a> are recorded for reference. The libraries are provided as source. No Library Manager download is needed.</p>
+</main></body></html>

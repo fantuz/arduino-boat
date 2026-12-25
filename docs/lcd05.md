@@ -2,18 +2,33 @@
 
 **[Launch the simulator in your browser](https://fantuz.github.io/arduino-boat/)**. It starts in **Demo → Under sail**. Click the knob to try the four LCD pages. No download or Arduino is needed.
 
-Select **Offline simulator** on the [live page](https://fantuz.github.io/arduino-boat/) or [download the complete offline ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip). The simulator, LCD screenshots, wiring guide, diagrams and PDF all come from the same build.
+Select **Offline simulator** on the [live page](https://fantuz.github.io/arduino-boat/) or [download the complete offline ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip). The Arduino sketch, libraries, simulator, LCD screenshots, wiring guide, diagrams and PDF all come from the same build.
 
 ## Use the simulator without internet
 
-1. Extract the **entire ZIP** to a new folder. Keep `wiring05.html`, `wiring05/`, `lcd05.png` and `lcd05/` alongside `WindBridge05-simulator.html`.
+1. Extract the **entire ZIP** to a new folder. Keep `Arduino/`, `wiring05.html`, `wiring05/`, `lcd05.png` and `lcd05/` alongside `WindBridge05-simulator.html`.
 2. Open **`WindBridge05-simulator.html`** in a desktop browser. No server or installation is needed.
 3. Choose **Wiring diagrams** (**Diagrams** on phones) to open any of the 12 full-size sheets or the **Wiring guide**. **Wiring PDF** opens the printable set. If your browser uses an external PDF viewer, you can also open `wiring05/windbridge05.pdf` directly.
 4. Choose **LCD pages** to view all four screens. Individual 480 × 320 screenshots are in `lcd05/`.
+5. Select **Arduino sketch and libraries** at the bottom of the page for the local build guide.
 
 The extracted copy uses its own files even when you reconnect. Download a fresh ZIP for updates and match the pin map code on the sheets to the guide for the sketch you plan to use. The separate [wiring ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-wiring.zip) remains available for just the diagrams and PDF.
 
 The [standalone HTML in the repository](WindBridge05-simulator.html) and [source page](../tools/lcd05/index.html) use the online wiring links. Use the complete offline ZIP for local wiring access.
+
+## Compile the Mega sketch offline
+
+Before going offline, install Arduino IDE or [Arduino CLI](https://docs.arduino.cc/arduino-cli/commands-reference/arduino-cli_compile/) and **Arduino AVR Boards 1.8.8**. Verify once on the computer you will take aboard. The compiler, board platform, AVR system headers and USB drivers are supplied separately. No Arduino Library Manager downloads are required.
+
+Open `Arduino/START.html` for local instructions. For the IDE, temporarily select the extracted `Arduino` folder as the sketchbook location, restart the IDE and open `Arduino/WindBridge05/WindBridge05.ino`. Select the Mega 2560 and choose **Verify**. Alternatively, run this command inside the extracted `Arduino` folder, leaving your existing sketchbook alone.
+
+~~~sh
+arduino-cli compile -b arduino:avr:mega --libraries libraries WindBridge05
+~~~
+
+The ZIP contains BoatWind, the Mega's Wire and SPI sources, UTFT 2.83, NMEA2000 4.22.1, NMEA2000_mcp 1.1.2 and the matched CAN_BUS_Shield driver. The three CAN libraries are needed only for optional MCP2515 builds. Keep the provided versions together. The author distributes [UTFT 2.83](https://github.com/hexdump/UTFT/tree/8ea6174e2d67e216219c6952745047de8ebe0909) under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) for noncommercial use. The kit includes licenses and `Arduino/SOURCES.txt` with upstream URLs and checksums.
+
+Edit `WindBridge05/Profile.h` and `WindBridge05/Pins.h` in your working copy. Keep local changes separately before extracting an update. Local sketch edits do not rebuild the simulator or diagrams.
 
 ![The four 480 × 320 display pages with a 016 degree reference](lcd05.png)
 
@@ -99,13 +114,16 @@ node tests/v05/browser.test.js
 node tests/v05/browser.test.js docs/WindBridge05-simulator.html
 ~~~
 
-To package the snapshots in `docs/`, including the local HTML guide, run these commands from the repository root. The last command uses the same Playwright setup.
+To package the snapshots in `docs/` and the matching checked-out sources, run these commands from the repository root. The first packaging run uses `--fetch` to obtain [pinned public archives](../tools/lcd05/arduino_kit.py). Later runs can omit it to reuse the verified `build/arduino-kit/` cache without a connection. End users can just extract the published ZIP.
 
 ~~~sh
 python -m pip install -r docs/wiring05-requirements.txt
-python tools/lcd05/offline.py
+python tools/lcd05/offline.py --fetch
 python -m zipfile -e build/lcd05/WindBridge05-offline.zip build/lcd05/extracted
 node tests/v05/offline.test.js build/lcd05/extracted/WindBridge05-simulator.html
+python -B tests/v05/compile.py --kit build/lcd05/extracted/Arduino
 ~~~
+
+The release workflow installs the Mega toolchain on the runner before isolating the compiler from the network. It compares the extracted sources with the repository, uses an empty user sketchbook and checks all seven library paths in the combined build. It compiles 12 configurations and checks nine invalid configurations. Nothing is uploaded to a board.
 
 See also [the panel build guide](windbridge05.md), [navigation details](nav05.md) and [motion and controls](motion05.md).
