@@ -6,6 +6,30 @@ $root = Join-Path $temp ("WB05 " + [IO.Path]::GetRandomFileName())
 [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $Archive).Path, $root)
 if (Test-Path -LiteralPath "$root\Build") { throw 'Unexpected prebuilt files in ZIP' }
 
+# Verify the packaged driver signatures without starting an installer.
+$signatures = @{
+    'Arduino\arduino.cat' = 'Arduino'
+    'Arduino\genuino.cat' = 'Arduino'
+    'WCH\CH341SER.EXE' = 'Nanjing Qinheng Microelectronics'
+}
+foreach ($name in $signatures.Keys) {
+    $signature = Get-AuthenticodeSignature -LiteralPath "$root\Drivers\$name"
+    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notlike "*$($signatures[$name])*") {
+        throw "Unexpected driver signature for $name ($($signature.Status))"
+    }
+}
+$signTool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+    Sort-Object FullName -Descending | Select-Object -First 1
+foreach ($board in 'arduino','genuino') {
+    $driver = "$root\Drivers\Arduino\$board"
+    if (!(Test-Path -LiteralPath "$driver.inf")) { throw "Missing $board INF" }
+    if ($signTool) {
+        & $signTool.FullName verify /pa /c "$driver.cat" "$driver.inf"
+        if ($LASTEXITCODE) { throw "$board INF does not match its signed catalog" }
+    }
+}
+Write-Host 'Verified Arduino and Genuino catalogs and WCH installer signatures.'
+
 $saved = @{}
 try {
     foreach ($name in 'HTTP_PROXY','HTTPS_PROXY','ARDUINO_NETWORK_PROXY','NO_PROXY') {
@@ -13,7 +37,8 @@ try {
         $value = if ($name -eq 'NO_PROXY') { '' } else { 'http://127.0.0.1:1' }
         [Environment]::SetEnvironmentVariable($name, $value)
     }
-    $hashes = foreach ($mode in 'sketch','listener') {
+    $hashes = @{}
+    foreach ($mode in 'sketch','listener') {
         $log = & "$root\Compile.cmd" $mode 2>&1
         $status = $LASTEXITCODE
         $log | ForEach-Object { Write-Host $_ }
@@ -38,10 +63,35 @@ try {
         if ((Get-Item -LiteralPath $hex).Length -lt 12 -or (Get-Content -LiteralPath $hex -Tail 1) -ne ':00000001FF') {
             throw "Empty or incomplete $mode HEX"
         }
-        (Get-FileHash -LiteralPath $hex -Algorithm SHA256).Hash
+        $hashes[$mode] = (Get-FileHash -LiteralPath $hex -Algorithm SHA256).Hash
     }
-    if ($hashes[0] -eq $hashes[1]) { throw 'Sketch and listener produced identical HEX files' }
+    if ($hashes.sketch -eq $hashes.listener) { throw 'Sketch and listener produced identical HEX files' }
     Write-Host 'Both portable Mega builds produced distinct HEX files using the extracted tools.'
+
+    # Test mode must never select a COM port. Read back both virtual flash images.
+    foreach ($mode in 'sketch','listener') {
+        $log = & "$root\Upload.cmd" test $mode 2>&1
+        $status = $LASTEXITCODE
+        $log | ForEach-Object { Write-Host $_ }
+        if ($status -ne 0 -or $log -match 'REAL UPLOAD' -or
+            !($log -match '[1-9][0-9]+ bytes of flash verified') -or
+            !($log -match 'Virtual upload verified')) {
+            throw "Virtual $mode upload failed"
+        }
+        $hex = "$root\Build\$mode\WindBridge05.ino.hex"
+        if ((Get-FileHash -LiteralPath $hex).Hash -ne $hashes[$mode]) {
+            throw "Upload changed the $mode firmware"
+        }
+    }
+    # A stale successful HEX must never get past a subsequent compiler failure.
+    Add-Content -LiteralPath "$root\Arduino\WindBridge05\WindBridge05.ino" -Value "`n#error test_failed_rebuild"
+    $log = & "$root\Upload.cmd" test 2>&1
+    if (!$LASTEXITCODE -or !($log -match 'test_failed_rebuild') -or
+        $log -match 'Virtual Mega|REAL UPLOAD|bytes of flash verified') {
+        throw 'Failed rebuild did not prevent upload'
+    }
+    Write-Host 'Failed rebuild prevented upload of a stale HEX.'
 } finally {
     foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
 }
+exit 0

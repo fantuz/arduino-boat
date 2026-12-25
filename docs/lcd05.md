@@ -2,11 +2,11 @@
 
 **[Launch the simulator in your browser](https://fantuz.github.io/arduino-boat/)**. It starts in **Demo → Under sail**. Click the knob to try the four LCD pages. No download or Arduino is needed.
 
-Select **Offline simulator** on the [live page](https://fantuz.github.io/arduino-boat/) or [download the complete offline ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) (about 76 MB). It includes the portable Windows compiler, Arduino sketch, libraries, simulator, LCD screenshots, wiring guide, diagrams and PDF. [ZIP checksum](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip.sha256) · [Windows tool sources](https://fantuz.github.io/arduino-boat/Windows-sources.txt)
+Select **Offline simulator** on the [live page](https://fantuz.github.io/arduino-boat/) or [download the complete offline ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) (about 93 MB). It includes the portable Windows compiler, USB uploader and drivers, Arduino sketch, libraries, simulator, LCD screenshots, wiring guide, diagrams and PDF. [ZIP checksum](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip.sha256) · [Windows tool sources](https://fantuz.github.io/arduino-boat/Windows-sources.txt)
 
 ## Use the simulator without internet
 
-1. Extract the **entire ZIP** to a short, writable folder. Keep `Compile.cmd`, `Windows/`, `Arduino/` and all the wiring and LCD files alongside `WindBridge05-simulator.html`.
+1. Extract the **entire ZIP** to a short, writable folder. Keep `Compile.cmd`, `Upload.cmd`, `Drivers/`, `Windows/`, `Arduino/` and all the wiring and LCD files alongside `WindBridge05-simulator.html`.
 2. Open **`WindBridge05-simulator.html`** in a desktop browser. No server or installation is needed.
 3. Choose **Wiring diagrams** (**Diagrams** on phones) to open any of the 12 full-size sheets or the **Wiring guide**. **Wiring PDF** opens the printable set. If your browser uses an external PDF viewer, you can also open `wiring05/windbridge05.pdf` directly.
 4. Choose **LCD pages** to view all four screens. Individual 480 × 320 screenshots are in `lcd05/`.
@@ -27,7 +27,7 @@ Open `Arduino/START.html` for local instructions. In PowerShell, run either comm
 | `.\Compile.cmd sketch` | Saved sketch settings, same as double-clicking | `Build\sketch\WindBridge05.ino.hex` |
 | `.\Compile.cmd listener` | Colour LCD and NMEA listener | `Build\listener\WindBridge05.ino.hex` |
 
-The launcher keeps the tool settings, libraries and build cache in the extracted folder. You can discard the generated `Build` folder before moving the kit or to force a clean build. Only use output from a successful build. Uploading requires a separate uploader and suitable USB driver. The ZIP includes the [tool source list](https://fantuz.github.io/arduino-boat/Windows-sources.txt) in `Windows/SOURCES.txt`, license texts, source archives and AVR build scripts. To check the ZIP before extraction, compare the published checksum above with `Get-FileHash .\WindBridge05-offline.zip -Algorithm SHA256`.
+The launcher keeps the tool settings, libraries and build cache in the extracted folder. You can discard the generated `Build` folder before moving the kit or to force a clean build. Only use output from a successful build. The ZIP includes the [tool source list](https://fantuz.github.io/arduino-boat/Windows-sources.txt) in `Windows/SOURCES.txt`, license texts, source archives and AVR build scripts. To check the ZIP before extraction, compare the published checksum above with `Get-FileHash .\WindBridge05-offline.zip -Algorithm SHA256`.
 
 **Optional installed tools.** If you prefer Arduino IDE or [your own CLI](https://docs.arduino.cc/arduino-cli/commands-reference/arduino-cli_compile/), install Arduino AVR Boards 1.8.8 in that environment before going offline. For the IDE, temporarily select the extracted `Arduino` folder as the sketchbook location, restart the IDE and open `Arduino/WindBridge05/WindBridge05.ino`. Select the Mega 2560 and choose **Verify**. Alternatively, run this command inside the extracted `Arduino` folder.
 
@@ -38,6 +38,36 @@ arduino-cli compile -b arduino:avr:mega --libraries libraries WindBridge05
 The ZIP contains BoatWind, the Mega's Wire and SPI sources, UTFT 2.83, NMEA2000 4.22.1, NMEA2000_mcp 1.1.2 and the matched CAN_BUS_Shield driver. The three CAN libraries are needed only for optional MCP2515 builds. Keep the provided versions together. The author distributes [UTFT 2.83](https://github.com/hexdump/UTFT/tree/8ea6174e2d67e216219c6952745047de8ebe0909) under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) for noncommercial use. The kit includes licenses and `Arduino/SOURCES.txt` with upstream URLs and checksums.
 
 Edit `WindBridge05/Profile.h` and `WindBridge05/Pins.h` in your working copy. Keep local changes separately before extracting an update. Local sketch edits do not rebuild the simulator or diagrams.
+
+## Upload to the Mega 2560 by USB
+
+**Use a spare ATmega2560 with a working stock bootloader.** A real upload replaces the sketch. Leave the original 2021 box disconnected until you have [preserved its firmware](firmware-recovery.md). The port list includes other serial devices such as NMEA adapters.
+
+| In PowerShell at the ZIP root | Action |
+| --- | --- |
+| `.\Upload.cmd test` | Rebuild the saved sketch and verify a virtual upload without opening a port |
+| `.\Upload.cmd test listener` | Same rehearsal with the colour LCD and NMEA listener |
+| `.\Upload.cmd` | Rebuild the saved sketch, check it virtually and ask before writing to a real board |
+| `.\Upload.cmd listener` | Same physical upload procedure for the listener profile |
+
+1. With power off, disconnect shields, the boat supply, external loads and buses. Leave RX0/TX0 free. Use USB power alone and a USB data cable on the bench.
+2. Open Device Manager → **Ports (COM & LPT)**. Compare the list before and after connecting the spare Mega. Close serial monitors and release browser serial connections.
+3. Double-click **Upload.cmd** or use the appropriate command above. Enter the identified port, for example `COM7`, then type `UPLOAD COM7` with that same port. Press Enter without typing to cancel. The confirmation step uses Windows PowerShell.
+4. Keep USB connected until **Upload verified on the Mega 2560** appears. Check operation on the bench before connecting any field equipment. For errors, check the [port, cable and serial connections](https://support.arduino.cc/hc/en-us/articles/4401874331410--Error-avrdude-when-uploading). Leave the board isolated after an interrupted or failed write.
+
+The [launcher](../tools/lcd05/Upload.cmd) uses AVRDUDE 8.0-arduino.1 with the [Mega 2560 settings](https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/boards.txt), wiring protocol and 115200 baud. It supplies only the sketch HEX, checks the device signature and keeps [automatic verification](https://avrdudes.github.io/avrdude/8.0/avrdude_4.html) enabled. It issues no bootloader, fuse or EEPROM writes. The virtual check cannot test a cable, driver or bootloader.
+
+### If Windows does not show a COM port
+
+Keep an existing working driver. Windows includes [USB serial support](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/usb-driver-installation-based-on-compatible-ids). If a data cable and a different USB port do not help, look under **Device Manager → device properties → Details → Hardware Ids**.
+
+| Confirmed USB interface | Offline action |
+| --- | --- |
+| Arduino or Genuino `VID_2341`, PID `0042`, `0010` or `0242` | Choose **Update driver → Browse my computer for drivers** and point Windows to `Drivers\Arduino`. The [Arduino AVR Boards files](https://github.com/arduino/ArduinoCore-avr/tree/1.8.8/drivers) pair signed catalogs with the INF files that select Windows' own serial driver. |
+| [WCH CH340/CH341](https://www.wch-ic.com/downloads/ch341ser_exe.html), commonly `1A86:7523` | For a matching device only, run `Drivers\WCH\CH341SER.EXE` (v4.0, Nanjing Qinheng Microelectronics) and select **Install**. Reconnect and recheck the port. Some [CH340 batches require an older driver](https://support.arduino.cc/hc/en-us/articles/13148652511260-avrdude-ser-open-can-t-set-com-state-for-COMn). |
+| Other interfaces, including older `2A03`, FTDI and CP210x | Take the matching vendor package along separately. A working PC may also let you [export a specific vendor driver](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/pnputil-command-syntax#export-driver) for your own use. |
+
+Neither command installs drivers. Installation can require administrator approval. Managed computers may block USB devices, scripts or older driver packages. Never force a mismatched driver or disable signature checks. Test with the intended PC and spare board offline before departure.
 
 ![The four 480 × 320 display pages with a 016 degree reference](lcd05.png)
 
@@ -133,6 +163,6 @@ node tests/v05/offline.test.js build/lcd05/extracted/WindBridge05-simulator.html
 python -B tests/v05/compile.py --kit build/lcd05/extracted/Arduino
 ~~~
 
-The Linux job installs the Mega toolchain on the runner before isolating the compiler from the network. It compares the extracted sources with the repository, uses an empty user sketchbook and checks all seven library paths in the combined build. It compiles 12 configurations and checks nine invalid configurations. A [Windows test](../tests/v05/portable.ps1) then extracts the same ZIP destined for Pages in a fresh path containing spaces. It runs both portable builds with download proxies blocked, checks that the compiler, hardware and libraries came from the kit and checks for distinct, complete HEX files. Deployment waits for both jobs. Nothing is uploaded to a board.
+The Linux job installs the Mega toolchain on the runner before isolating the compiler from the network. It compares the extracted sources with the repository, uses an empty user sketchbook and checks all seven library paths in the combined build. It compiles 12 configurations and checks nine invalid configurations. A [Windows test](../tests/v05/portable.ps1) extracts the Pages ZIP in a fresh path containing spaces. It checks driver signatures, runs both builds with download proxies blocked, checks local compiler and library paths and verifies both HEX files on virtual Megas. A deliberate compilation failure must prevent reuse of an old HEX. Deployment waits for both jobs. The tests do not install drivers or program hardware.
 
 See also [the panel build guide](windbridge05.md), [navigation details](nav05.md) and [motion and controls](motion05.md).

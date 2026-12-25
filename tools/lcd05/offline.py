@@ -54,7 +54,7 @@ def package(docs, output, cache, fetch):
             archive.write(docs / name, name)
         add_sketchbook(archive, libraries)
         add_windows(archive, cache, fetch)
-    print(f"Packaged {output} with simulator, LCDs, wiring, sketchbook and portable Windows compiler.")
+    print(f"Packaged {output} with simulator, LCDs, wiring, sketchbook, Windows tools and USB drivers.")
 
 
 if __name__ == "__main__":

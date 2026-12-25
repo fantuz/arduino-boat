@@ -2,13 +2,15 @@
 
 ## WindBridge05 · Mega 2560 colour panel
 
-**[Launch the LCD simulator](https://fantuz.github.io/arduino-boat/)** · [Offline kit with Windows compiler (ZIP)](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) · [SHA-256](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip.sha256) · [Windows tool sources](https://fantuz.github.io/arduino-boat/Windows-sources.txt) · [All four LCD pages](docs/lcd05.png) · [Controls and NMEA replay](docs/lcd05.md)
+**[Launch the LCD simulator](https://fantuz.github.io/arduino-boat/)** · [Offline Windows kit with compiler, uploader and USB drivers (ZIP)](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip) · [SHA-256](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip.sha256) · [Windows tool sources](https://fantuz.github.io/arduino-boat/Windows-sources.txt) · [All four LCD pages](docs/lcd05.png) · [Controls and NMEA replay](docs/lcd05.md)
 
 Click the knob to cycle through the four pages, scroll over it to change the reference, or open Replay to try your own NMEA log. The demo runs in your browser without a Mega.
 
 For offline use, extract the whole ZIP and open `WindBridge05-simulator.html`. Keep the extracted files together. The simulator opens the wiring guide, all 12 diagrams, the printable PDF and the LCD preview directly from disk.
 
-**To compile on Windows**, double-click `Compile.cmd` in the extracted folder. The kit includes a portable Arduino CLI, the Mega 2560 toolchain, the editable v0.5 sketch and seven library folders. No installation, internet or connected board is needed. It compiles only. See `Arduino/START.html` or the [offline build instructions](docs/lcd05.md#compile-the-mega-sketch-offline) for the LCD listener profile and supported PCs. UTFT 2.83 is supplied under CC BY-NC-SA 3.0 for noncommercial use.
+**To compile on Windows**, double-click `Compile.cmd` in the extracted folder. The kit includes a portable Arduino CLI, the Mega 2560 toolchain, the editable v0.5 sketch and seven library folders. Compiling needs no installation, internet or connected board. UTFT 2.83 is supplied under CC BY-NC-SA 3.0 for noncommercial use.
+
+**To upload by USB**, read `Arduino/START.html` or the [offline upload guide](docs/lcd05.md#upload-to-the-mega-2560-by-usb). Try `.\Upload.cmd test` without a board first. A real upload replaces the running sketch. Use a spare Mega and keep the original box disconnected. The kit includes AVRDUDE and signed Arduino, Genuino and WCH CH340/CH341 driver packages. Installing a missing driver may require administrator approval.
 
 [Download v0.5 branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.5.zip) · [Setup and tests](docs/windbridge05.md) · [Wiring guide](docs/wiring05.md) · [12-page wiring PDF](docs/wiring05/windbridge05.pdf) · [Pre-power checklist](docs/wiring05/checklist.png)
 

@@ -1,0 +1,29 @@
+AVRDUDE 8.0-arduino.1 for Windows
+=================================
+
+The uploader, configuration and LICENSE.txt come unchanged from Arduino's
+AVRDUDE package 8.0.0-arduino1 for Arduino AVR Boards 1.8.8. The uploader
+is free software distributed without warranty. The source and build
+materials below accompany it in Windows/Sources.
+
+avrdude.zip
+  AVRDUDE v8.0 by Brian S. Dean, Joerg Wunsch and contributors. See
+  AUTHORS, COPYING and the individual source headers. The main program
+  is licensed under GNU GPL version 2 or later. The whereami code by
+  Gregory Pakosz carries its own terms in src/whereami.c and whereami.h.
+
+avrdude-packing.zip
+  Arduino's 8.0-arduino.1 patches and release instructions. To reproduce
+  the Windows build, apply patches/*.patch to the upstream v8.0 tree and
+  follow the Windows_32bit build in .github/workflows/release.yml. It
+  uses the i686-w64-mingw32 target and ghcr.io/arduino/crossbuild:0.2.2.
+
+crossbuild.zip
+  Arduino's crossbuild 0.2.2 Dockerfile, deps/build_libs.sh and library
+  sources. See each directory under deps for its notices and terms.
+  These include libusb-1.0.26 and libusb-compat-0.1.7 (COPYING),
+  libelf-0.8.13 and libftdi1-1.4 (COPYING.LIB), hidapi-0.12.0 (LICENSE.txt and
+  LICENSE-*.txt), ncurses-6.3 (COPYING) and GNU Readline 8.0 (COPYING,
+  GNU GPL version 3). The sources allow rebuilding with modified libraries.
+  Uploading requires no installation of these sources. Windows device
+  drivers are a separate component.

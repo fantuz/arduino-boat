@@ -176,7 +176,7 @@ jobs:
         with:
           name: win05-offline
           path: ${{ runner.temp }}
-      - name: Compile the extracted sketch and LCD listener using only the portable tools
+      - name: Verify USB packages and test both offline builds and virtual Mega uploads
         shell: pwsh
         run: ./tests/v05/portable.ps1 "$env:RUNNER_TEMP\WindBridge05-offline.zip"
 

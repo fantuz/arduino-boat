@@ -59,7 +59,10 @@ async function test(browser, file) {
   await build.locator("h1").waitFor();
   assert.match(await build.locator("main").innerText(), /WindBridge05\/WindBridge05\.ino/);
   assert.match(await build.locator("main").innerText(), /Compile\.cmd listener/);
-  for (const name of ["Compile.cmd", "Windows/arduino-cli.exe", "Windows/SOURCES.txt"]) {
+  assert.match(await build.locator("main").innerText(), /Upload\.cmd test listener/);
+  assert.match(await build.locator("main").innerText(), /UPLOAD COM7/);
+  for (const name of ["Compile.cmd", "Upload.cmd", "Windows/arduino-cli.exe", "Windows/SOURCES.txt",
+    "Drivers/Arduino/arduino.inf", "Drivers/Arduino/genuino.inf", "Drivers/WCH/CH341SER.EXE"]) {
     assert.ok(fs.statSync(new URL(name, entry)).size > 0, name);
   }
   for (const url of await build.locator("a[href]").evaluateAll(items => items.map(a => a.href))) {

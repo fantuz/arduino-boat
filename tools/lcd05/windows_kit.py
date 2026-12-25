@@ -1,4 +1,4 @@
-"""Add a self-contained Windows compilation environment for the Mega 2560."""
+"""Add the portable Windows compiler, USB uploader and Mega 2560 driver files."""
 from io import BytesIO
 from pathlib import PurePosixPath
 import tarfile
@@ -19,11 +19,23 @@ CTAGS_REV = "740e75e1dca4adaaae8e66f16fc1573220235107"
 CLI = ("arduino-cli_1.6.0_Windows_32bit.zip",
        "https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0_Windows_32bit.zip",
        "ce3681599b02a2c917a44a9a7caf2e4e87919ba38438b3c46ee1499f6771468a")
+AVRDUDE = ("avrdude_8.0-arduino.1_Windows_32bit.tar.gz",
+           "https://downloads.arduino.cc/tools/avrdude_8.0-arduino.1_Windows_32bit.tar.gz",
+           "833aa1a66a8e70cd597fcfdbd7e559a91a00eca1d7aa3be2ce9bcadf7ccb987c")
+USB_DRIVERS = {"arduino.inf", "arduino.cat", "genuino.inf", "genuino.cat"}
+WCH = ("CH341SER-4.0.EXE", "https://www.wch-ic.com/download/file?id=65",
+       "458c37bdafbe4ce3cd0baf728c232b4b765b36d7463956e9b94cdf099212cad1")
 DISCOVERY = [
     ("serial-discovery", "1.5.2", "092a79abd00e0b7203e09c8a2c5132901f3f1365467dd91150b127ad69764c73"),
     ("mdns-discovery", "1.1.0", "59600b17e8ecfb6bb69118a50af2773bce0303557f76cf0f4c01a98ac22f079a"),
 ]
 SOURCES = [
+    ("avrdudes/avrdude", "d8c8cf1379c474aee1cc8685b9ec7da71feb8e2a",
+     "24b9e1e77bae37ce336475d25acfc9bbf3ea007230d95b9abf945bef8acf3509"),
+    ("arduino/avrdude-packing", "ead5b42b2563ec9173f94d5955843b6bb4091a0f",
+     "686769b43f0e3c75505823522e71b0b9b7b224ad9454efb976952614009edc29"),
+    ("arduino/crossbuild", "08cd49e6cbfc03e6b9108ff96c81d5a3a9b91145",
+     "0f5257c67a3a2574a72c9fc7882f8cb4c88a4d242b7ba81e74c08fd0b6a475f6"),
     ("arduino-cli", "50a0e80daf5d5a4e6cdf57b51fbfd71f07a43462",
      "2704fc91201bda5b9d0e57939f2c8f83e7eec5990cadfcfeb9566bbe3a935428"),
     ("serial-discovery", "fcbd39ac7c612a1dd8a9a300d0534324315e5908",
@@ -52,8 +64,8 @@ def mega_file(name):
 
 
 def add_windows(archive, cache, fetch):
-    records = ["""WindBridge v0.5 - portable Mega 2560 compiler for Windows
-=========================================================
+    records = ["""WindBridge v0.5 - portable Mega 2560 compiler and uploader for Windows
+======================================================================
 This kit uses unmodified files from the downloads listed below. SHA-256
 values refer to the upstream archives. See Arduino/SOURCES.txt for the
 sketch libraries. No download is needed to build the sketch.
@@ -65,7 +77,16 @@ Windows/Sources. For the Go programs, see go.mod and go.sum in each
 source tree and use 'go mod download' to obtain the listed dependencies.
 The AVR core and Mega variant are supplied as source. The full upstream
 AVR platform URL and compiler source locations are included below.
-This subset is for compilation only. No USB driver or uploader is included.
+Drivers/Arduino contains unmodified Arduino and Genuino INF files and
+signed catalogs from Arduino AVR Boards 1.8.8. The INF files are GPL v2
+or later. See Drivers/Arduino/COPYING. Windows supplies usbser.sys.
+Neither launcher installs drivers. See Arduino/START.html for USB setup.
+
+Drivers/WCH/CH341SER.EXE is the original signed WCH CH340/CH341 installer,
+version 4.0, copyright WCH (Nanjing Qinheng Microelectronics Co., Ltd.).
+It is provided for matching USB serial interfaces under the vendor's terms.
+https://www.wch-ic.com/downloads/ch341ser_exe.html
+The cache filename includes the version. The vendor URL can change.
 """]
 
     def read(name, url, expected):
@@ -74,8 +95,9 @@ This subset is for compilation only. No USB driver or uploader is included.
 
     # Never copy settings from an installed IDE. Supply local indexes so the
     # first invocation can initialize the CLI without a package index download.
-    launcher = (HERE / "Compile.cmd").read_text(encoding="ascii")
-    archive.writestr("Compile.cmd", launcher.replace("\n", "\r\n"))
+    for name in ("Compile.cmd", "Upload.cmd"):
+        launcher = (HERE / name).read_text(encoding="ascii")
+        archive.writestr(name, launcher.replace("\n", "\r\n"))
     archive.writestr("Windows/arduino-cli.yaml", "{}\n")
     archive.writestr("Windows/data/package_index.json", '{"packages":[]}\n')
     archive.writestr("Windows/data/library_index.json", '{"libraries":[]}\n')
@@ -95,7 +117,20 @@ This subset is for compilation only. No USB driver or uploader is included.
     with tarfile.open(fileobj=BytesIO(read(*CTAGS)), mode="r:gz") as src:
         archive.writestr(ctags + "ctags.exe", src.extractfile("windows_386/ctags.exe").read())
 
+    uploader = PACKAGES + "arduino/tools/avrdude/8.0.0-arduino1/"
+    archive.writestr("Drivers/WCH/CH341SER.EXE", read(*WCH))
+    with tarfile.open(fileobj=BytesIO(read(*AVRDUDE)), mode="r:gz") as src:
+        for name in ("bin/avrdude.exe", "etc/avrdude.conf", "LICENSE.txt"):
+            data = src.extractfile("avrdude_Windows_32bit/" + name).read()
+            archive.writestr(uploader + name, data)
+            if name == "LICENSE.txt":
+                archive.writestr("Drivers/Arduino/COPYING", data)  # GPL v2
+
     with tarfile.open(fileobj=BytesIO(read(*AVR)), mode="r:bz2") as src:
+        for name in sorted(USB_DRIVERS):
+            # Preserve the exact INF bytes covered by the matching catalog.
+            member = src.extractfile("ArduinoCore-avr-1.8.8/drivers/" + name)
+            archive.writestr("Drivers/Arduino/" + name, member.read())
         for item in src:
             name = item.name.removeprefix("ArduinoCore-avr-1.8.8/")
             if item.isfile() and (name in {"boards.txt", "platform.txt"}
@@ -110,9 +145,11 @@ This subset is for compilation only. No USB driver or uploader is included.
                 archive.writestr(PACKAGES + f"arduino/tools/avr-gcc/{GCC_VERSION}/" + name,
                                  src.read(item))
 
-    for tool, rev, digest in SOURCES:
+    for project, rev, digest in SOURCES:
+        tool = project.split("/")[-1]
+        repo = project if "/" in project else "arduino/" + project
         name = tool + ".zip"
-        data = read(name, f"https://codeload.github.com/arduino/{tool}/zip/{rev}", digest)
+        data = read(name, f"https://codeload.github.com/{repo}/zip/{rev}", digest)
         archive.writestr("Windows/Sources/" + name, data, compress_type=ZIP_STORED)
         if tool == "ctags":
             with ZipFile(BytesIO(data)) as src:
@@ -122,6 +159,7 @@ This subset is for compilation only. No USB driver or uploader is included.
     for path in sorted(notices.glob("*.txt")):
         archive.writestr("Windows/Notices/" + path.name, path.read_text(encoding="utf-8"))
     records.append((notices / "AVR-SOURCES.txt").read_text(encoding="utf-8"))
+    records.append((HERE / "avrdude-notices/AVRDUDE-SOURCES.txt").read_text(encoding="utf-8"))
     archive.writestr("Windows/SOURCES.txt", "\n".join(records))
 
     # Reject paths that would escape the extraction root or collide on Windows.

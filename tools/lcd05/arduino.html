@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
-<title>WindBridge 0.5 · Offline Arduino build</title>
+<title>WindBridge 0.5 · Offline build and USB upload</title>
 <style>
 body{margin:0;background:#eff3f5;color:#162b39;font:16px/1.6 "Segoe UI",system-ui,sans-serif}
 main{max-width:50rem;margin:auto;padding:clamp(1rem,5vw,3rem);background:white;overflow-wrap:anywhere}
@@ -21,24 +21,44 @@ aside{background:#fff2d8;border-left:4px solid #b34d12;padding:.9em 1.1em}
 </style>
 </head>
 <body><main>
-<nav><a href="../WindBridge05-simulator.html">Simulator</a><a href="../wiring05.html">Wiring guide</a><a href="../wiring05/windbridge05.pdf">12 wiring sheets</a></nav>
-<h1>Build WindBridge v0.5 offline</h1>
+<nav><a href="../WindBridge05-simulator.html">Simulator</a><a href="../wiring05.html">Wiring guide</a><a href="../wiring05/windbridge05.pdf">12 wiring sheets</a><a href="#upload">USB upload</a><a href="#drivers">USB drivers</a></nav>
+<h1>Build and upload WindBridge v0.5 offline</h1>
 <p>Use the included Windows compiler to build the <strong>Mega 2560</strong> firmware. No Arduino installation, internet connection, administrator privileges or connected board are required.</p>
 <h2>Compile on Windows</h2>
 <ol>
-<li>Extract the <strong>entire ZIP</strong> to a short, writable folder. Keep <code>Windows</code>, <code>Arduino</code> and <code>Compile.cmd</code> together.</li>
+<li>Extract the <strong>entire ZIP</strong> to a short, writable folder. Keep <code>Windows</code>, <code>Arduino</code>, <code>Drivers</code> and both command files together.</li>
 <li>In File Explorer, go up one level from this guide. Double-click <strong>Compile.cmd</strong> to build the sketch as saved. The first build can take a minute.</li>
 <li>Wait for <strong>Compiled successfully</strong>. Find the firmware in <code>Build\sketch\WindBridge05.ino.hex</code>. Press a key to close the window.</li>
 </ol>
-<aside><strong>Compile only.</strong> This leaves the Mega untouched. Uploading requires a separate uploader and a suitable USB driver. Try a build with the laptop offline before leaving shore.</aside>
+<aside><strong>Keep the original box disconnected.</strong> Compiling leaves the Mega untouched. A real upload replaces its running sketch. Use a spare Mega until the original firmware has been preserved.</aside>
 <h2>Test the display and NMEA listener</h2>
 <p>In the folder containing <code>Compile.cmd</code>, open PowerShell. Run the second command to force the colour LCD, rotary encoder, motion input and NMEA listener without editing the sketch. The first command uses your saved settings.</p>
 <pre>.\Compile.cmd sketch
 .\Compile.cmd listener</pre>
 <p>The second build goes to <code>Build\listener\WindBridge05.ino.hex</code>. Edit <code>Arduino/WindBridge05/WindBridge05.ino</code> and its adjacent files in a text editor. Save and compile again.</p>
+<h2 id="upload">Upload by USB</h2>
+<p>To rehearse without a board, open PowerShell in the extracted folder. These commands rebuild the selected sketch and verify it in AVRDUDE’s virtual Mega. Neither opens a serial port.</p>
+<pre>.\Upload.cmd test
+.\Upload.cmd test listener</pre>
+<ol>
+<li>Use an identified <strong>ATmega2560 with the stock USB bootloader</strong>. With power off, isolate it from vessel power, NMEA, CAN, RS-485, shields and loads. Leave RX0 and TX0 free. Use a USB data cable and USB power alone on the bench.</li>
+<li>In Windows Device Manager, check <strong>Ports (COM &amp; LPT)</strong> before and after plugging in the spare Mega. Identify its new port. Close serial monitors and disconnect any browser using the port. If the port is missing, see <a href="#drivers">USB drivers</a>.</li>
+<li>Double-click <strong>Upload.cmd</strong> for the saved sketch, or use <code>.\Upload.cmd listener</code> for the colour LCD and NMEA listener. Wait for the rebuild and virtual check.</li>
+<li>The list includes <em>all</em> serial devices. Enter the Mega’s port, for example <code>COM7</code>. Type <strong>UPLOAD COM7</strong> using your actual port to confirm. An empty answer cancels. If the port is uncertain, stop.</li>
+<li>Keep USB connected until you see <strong>Upload verified on the Mega 2560</strong>. The earlier virtual test only checks the file. Check the sketch on the bench before reconnecting anything.</li>
+</ol>
+<p>AVRDUDE uses the Mega bootloader at 115200 baud and checks the device signature and flash contents. Only the sketch HEX is written. If verification fails, keep the board isolated. Check the cable, port and processor, then retry. Never override a signature mismatch.</p>
+<h2 id="drivers">USB drivers</h2>
+<p><strong>Already have a working COM port?</strong> Leave its driver in place. Windows normally supplies the USB serial driver for a standard Mega. No installer runs automatically. If there is no port, try another data cable first. In Device Manager, open the device’s <strong>Properties → Details → Hardware Ids</strong>.</p>
+<ul>
+<li><strong>Arduino or Genuino</strong> with <code>VID_2341</code> and <code>PID_0042</code>, <code>PID_0010</code> or <code>PID_0242</code>. Choose <strong>Update driver → Browse my computer for drivers</strong>. Select the extracted <code>Drivers\Arduino</code> folder. Let Windows match the signed setup files to the board.</li>
+<li><strong>WCH CH340 or CH341</strong> on a compatible board, commonly <code>VID_1A86&amp;PID_7523</code>. Only for a confirmed matching chip, run <code>Drivers\WCH\CH341SER.EXE</code> and choose <strong>Install</strong>. Check the publisher is Nanjing Qinheng Microelectronics. Reconnect the board and check the port.</li>
+<li><strong>Other IDs</strong>, including older Arduino.org boards and FTDI or CP210x adapters, may need their own vendor driver. Obtain the matching signed package before leaving shore. Do not force an unrelated driver or disable signature checks.</li>
+</ul>
+<p>Installing a driver changes Windows and may require administrator approval. Some managed PCs restrict command scripts, Windows PowerShell, USB access or older signed drivers. Test the actual PC and spare board offline before departure.</p>
 <h2>If the build fails</h2>
 <p>The tools target Windows 10 and 11 PCs that can run 32-bit Windows programs and command scripts. A managed PC may restrict downloaded tools. Use an approved computer. If you see a path error, extract again to a shorter folder name using plain letters. If you move the kit, you can discard the generated <code>Build</code> folder and rebuild. Ignore old HEX files after a failed run. Save edits outside the kit before replacing it.</p>
-<p>The kit includes Arduino CLI 1.6.0, Arduino AVR Boards 1.8.8 for the Mega 2560, AVR GCC 7.3.0 and supporting tools. See <a href="../Windows/SOURCES.txt">tool sources, licenses and checksums</a> and the <code>Windows/Notices</code> and <code>Windows/Sources</code> folders.</p>
+<p>The kit includes Arduino CLI 1.6.0, Arduino AVR Boards 1.8.8 for the Mega 2560, AVR GCC 7.3.0 and AVRDUDE 8.0-arduino.1. See <a href="../Windows/SOURCES.txt">tool sources, licenses and checksums</a> and the <code>Windows/Notices</code> and <code>Windows/Sources</code> folders.</p>
 <h2>Optional Arduino IDE or installed CLI</h2>
 <p>To use your own Arduino installation on Windows, macOS or Linux, prepare Arduino AVR Boards 1.8.8 in advance. The portable compiler works independently of that installation.</p>
 <ol>
