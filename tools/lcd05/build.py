@@ -44,12 +44,16 @@ def compile_wasm(zig):
     (HERE / "firmware.js").write_bytes(output.encode("utf-8"))
 
 
-def bundle(target):
+def bundle(target, revision=None):
     def inline_script(m):
         source = (HERE / m[1]).read_text(encoding="utf-8")
         assert "</script" not in source.lower()
         return "<script>\n" + source + "\n</script>"
     page = (HERE / "index.html").read_text(encoding="utf-8")
+    if revision is not None:
+        if not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise ValueError("Expected a full Git commit ID")
+        page = page.replace("</head>", f'<meta name="windbridge-revision" content="{revision}">\n</head>', 1)
     page = re.sub(r'<script src="([\w.]+)"></script>', inline_script, page)
     css = (HERE / "style.css").read_text(encoding="utf-8")
     page = page.replace('<link rel="stylesheet" href="style.css">', "<style>\n" + css + "\n</style>")
@@ -62,8 +66,9 @@ def bundle(target):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--zig", help="Recompile the firmware with the given Zig 0.14.1 executable")
+    parser.add_argument("--revision", help="Embed the source commit ID in the published page")
     parser.add_argument("--out", type=Path, default=OUT / "WindBridge05-simulator.html")
     args = parser.parse_args()
     if args.zig:
         compile_wasm(args.zig)
-    bundle(args.out)
+    bundle(args.out, args.revision)

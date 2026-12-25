@@ -50,17 +50,23 @@ The compiled [WindBridge05 sketch](../examples/WindBridge05/WindBridge05.ino) ru
 
 Under sail and Across the bow use a fictional route and waypoint. Replay and Serial supply no waypoint or IMU. In those modes blank motion readings and rising IMU fault counts are expected. The input is the listener profile, so wind comes from MWV. There is no simulated Modbus or analog sensor acquisition, steering, CAN output, electronics validation or measurement of real Mega timing.
 
-## Build and test
+## Automatic publishing
 
-GitHub Pages serves a standalone copy of `docs/WindBridge05-simulator.html` as `index.html` from the root of `gh-pages`. When releasing an update, copy the tested file to that branch and keep its `.nojekyll` marker. Changes on the development branch stay separate until published.
+Push changes to `feature/windbridge-v0.5` to refresh the [live simulator](https://fantuz.github.io/arduino-boat/). The [Pages workflow](../.github/workflows/windbridge05-pages.yml) runs for the v0.5 sketch and its headers, shared library code under `src/`, the simulator under `tools/lcd05/`, its JavaScript tests and the workflow itself. Documentation-only changes and pushes to other branches, including v0.4, do not trigger it.
 
-The included firmware.js already contains the runnable firmware. From the repository root, use Python 3 to package the complete folder into one portable HTML file.
+GitHub Actions compiles the sketch in the Listener configuration, tests the WebAssembly firmware, NMEA inputs and simulated serial adapter, then runs the packaged page in Chrome. Only the tested `index.html` is published. A failed build or test leaves the last working site online. For intentional changes to screen labels, controls or sample readings, update the matching expectations in [the LCD test](../tests/v05/lcd.test.js) and [the browser test](../tests/v05/browser.test.js).
+
+Check [workflow runs on the v0.5 branch](https://github.com/fantuz/arduino-boat/actions?query=branch%3Afeature%2Fwindbridge-v0.5) for deployment status. The page source contains a `windbridge-revision` meta tag with the published commit ID. Refresh the tab after a successful deployment. The old `gh-pages` branch remains a static fallback. The workflow has no permission to commit generated files to the repository.
+
+## Offline build and tests
+
+The checked-in HTML and `firmware.js` are offline snapshots. The hosted build recompiles from source on every matching push. To package the local simulator with its existing firmware, run this command from the repository root with Python 3.
 
 ~~~sh
 python tools/lcd05/build.py
 ~~~
 
-The result is `build/lcd05/WindBridge05-simulator.html`. To refresh the published copy after editing the simulator, add `--out docs/WindBridge05-simulator.html`. If the C++ sources changed, rebuild the embedded program first with the full Zig 0.14.1 distribution, including its runtime licenses. The compiler is only needed for this rebuild.
+The result is `build/lcd05/WindBridge05-simulator.html`. To refresh both offline snapshots after changing C++ sources, use the full Zig 0.14.1 distribution, including its runtime licenses. Publishing to Pages requires no local build.
 
 ~~~sh
 python tools/lcd05/build.py --zig zig --out docs/WindBridge05-simulator.html

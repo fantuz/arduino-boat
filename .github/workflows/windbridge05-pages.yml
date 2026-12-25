@@ -1,0 +1,78 @@
+name: WindBridge 0.5 simulator
+
+on:
+  push:
+    branches: ['feature/windbridge-v0.5']
+    paths:
+      - 'examples/WindBridge05/**'
+      - 'src/**'
+      - 'tools/lcd05/**'
+      - 'tests/v05/*.test.js'
+      - '.github/workflows/windbridge05-pages.yml'
+
+permissions: {}
+
+# Finish an active deployment before publishing the newest pending revision.
+concurrency:
+  group: windbridge05-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/feature/windbridge-v0.5' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Compile the Mega sketch for WebAssembly and package the LCD
+        run: |
+          # Pin the x86-64 Linux wheel. The compiler needs its adjacent runtime licenses.
+          echo 'ziglang==0.14.1 --hash=sha256:6eb9d4d759b292c83810dbee2e9e8e3fbfbf01d864e6e9811bae711fd74e1c2f' > "$RUNNER_TEMP/zig.txt"
+          python3 -m pip install --only-binary=:all: --no-deps --require-hashes \
+            --target "$RUNNER_TEMP/zig" -r "$RUNNER_TEMP/zig.txt"
+          python3 tools/lcd05/build.py --zig "$RUNNER_TEMP/zig/ziglang/zig" \
+            --revision "$GITHUB_SHA" --out "$RUNNER_TEMP/site/index.html"
+
+      - name: Test the rebuilt firmware, NMEA feeds and serial adapter
+        run: |
+          node tests/v05/lcd.test.js
+          node tests/v05/feeds.test.js
+          node tests/v05/serial.test.js
+
+      - name: Exercise the packaged simulator in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.66.1
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          LCD_BROWSER="$(command -v google-chrome)"
+          export LCD_BROWSER
+          node tests/v05/browser.test.js "$RUNNER_TEMP/site/index.html"
+          sha256sum "$RUNNER_TEMP/site/index.html"
+
+      - name: Upload the tested page only
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
