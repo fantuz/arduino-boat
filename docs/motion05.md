@@ -6,16 +6,18 @@ Use a spare [Mega 2560](https://docs.arduino.cc/resources/pinouts/A000067-full-p
 
 Enable `BW_CONTROLS=1` in [Profile.h](../examples/WindBridge05/Profile.h) to test the controls alone. `BW_PANEL=1` enables the display, controls and motion together by default.
 
-| Mega | Dry-contact device | What to check |
+Use [sheet 03 and the current Mega pin assignments](wiring05.md#03--rotary-encoder-and-button) for the wiring. The signal names below match [Pins.h](../examples/WindBridge05/Pins.h).
+
+| Mega signal | Dry-contact device | What to check |
 | --- | --- | --- |
-| D19 / RX1 | Encoder A | Old knob input 1 |
-| D18 / TX1 | Encoder B | Old knob input 2 |
+| `encoderA` | Encoder A | Old knob input 1 |
+| `encoderB` | Encoder B | Old knob input 2 |
 | Logic GND | Encoder common | Keep Serial1 free of adapters |
-| D2 | Momentary page button to logic GND | Normally open, active low. Can use the knob switch if isolated from A and B |
+| `pageButton` | Momentary page button to logic GND | Normally open, active low. Can use the knob switch if isolated from A and B |
 
-Disconnect USB and all other supplies before changing wires. Identify the common, A, B and switch contacts with a continuity meter. The sketch uses internal pull-ups. Check the voltage and output circuit of any powered encoder board before substituting it. Leave D18/D19 exclusively for the knob. WindBridge05 puts the wind transceiver on Serial2.
+Disconnect USB and all other supplies before changing wires. Identify the common, A, B and switch contacts with a continuity meter. The sketch uses internal pull-ups. Check the voltage and output circuit of any powered encoder board before substituting it. Remove the old Serial1 wind adapter connections. WindBridge05 puts the wind transceiver on Serial2.
 
-The [decoder](../examples/WindBridge05/src/Controls.h) latches at both 00 and 11, matching a TWO03 encoder. Each pair of legal phase transitions changes the local reference by one degree. A jump across both phases loses the partial step. If clockwise decreases the reference, power off and swap A and B. A knob with different detents may move two steps per click. A D2 press must settle for 30 ms. Holding it at boot does not select a page. Pressing it later cycles through wind, navigation, motion and diagnostics.
+The [decoder](../examples/WindBridge05/src/Controls.h) latches at both 00 and 11, matching a TWO03 encoder. Each pair of legal phase transitions changes the local reference by one degree. A jump across both phases loses the partial step. If clockwise decreases the reference, power off and swap A and B. A knob with different detents may move two steps per click. The page button must settle for 30 ms. Holding it at boot does not select a page. Pressing it later cycles through wind, navigation, motion and diagnostics.
 
 ## Connect the LSM9DS1
 

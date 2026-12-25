@@ -1,4 +1,4 @@
-name: WindBridge 0.5 simulator
+name: WindBridge 0.5 simulator and wiring
 
 on:
   push:
@@ -8,7 +8,15 @@ on:
       - 'src/**'
       - 'tools/lcd05/**'
       - '!tools/lcd05/firmware.js'
-      - 'tests/v05/*.test.js'
+      - 'tests/v05/**'
+      - 'tests/run.py'
+      - 'tools/panel05.py'
+      - 'docs/pins05.py'
+      - 'docs/render_bridge05.py'
+      - 'docs/render_bridge.py'
+      - 'docs/render_wiring.py'
+      - 'docs/wiring05.md.in'
+      - 'docs/wiring05-requirements.txt'
       - '.github/workflows/windbridge05-pages.yml'
 
 permissions: {}
@@ -33,6 +41,9 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+
+      - name: Exercise the sketch and pin assignments on a virtual Mega
+        run: python3 -B tests/v05/run.py
 
       - name: Compile the Mega sketch for WebAssembly and package the LCD
         run: |
@@ -72,6 +83,26 @@ jobs:
           unzip -t "$site/WindBridge05-offline.zip"
           unzip -p "$site/WindBridge05-offline.zip" WindBridge05-simulator.html | cmp - "$site/index.html"
 
+      - name: Generate and test the wiring guide, PDF and twelve diagrams from Pins.h
+        shell: bash
+        run: |
+          if ! command -v pdftoppm >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+          python3 -m pip install --only-binary=:all: --target "$RUNNER_TEMP/wiring-libs" \
+            -r docs/wiring05-requirements.txt
+          export PYTHONPATH="$RUNNER_TEMP/wiring-libs"
+          docs="$RUNNER_TEMP/snapshot/docs"
+          site="$RUNNER_TEMP/site"
+          python3 -B docs/render_bridge05.py --out "$docs"
+          python3 -B tests/v05/wiring_test.py --docs "$docs"
+          cp -R "$docs/wiring05" "$site/"
+          cd "$docs/wiring05"
+          python3 -m zipfile -c "$site/WindBridge05-wiring.zip" windbridge05.pdf *.png
+          unzip -t "$site/WindBridge05-wiring.zip"
+          sha256sum windbridge05.pdf
+
       - name: Pass the tested files to the repository update job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -80,7 +111,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-      - name: Upload the simulator, offline ZIP and screenshots to Pages
+      - name: Upload the simulator, screenshots, wiring and both ZIPs to Pages
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site
@@ -120,10 +151,12 @@ jobs:
         shell: bash
         run: |
           # Allow intervening documentation edits, but never commit stale outputs
-          # over newer sketch, simulator, test or workflow changes.
+          # over newer sketch, simulator, wiring, test or workflow changes.
           if ! git merge-base --is-ancestor "$GITHUB_SHA" HEAD ||
              ! git diff --quiet "$GITHUB_SHA" HEAD -- examples/WindBridge05 src \
-               tools/lcd05 ':(exclude)tools/lcd05/firmware.js' 'tests/v05/*.test.js' \
+               tools/lcd05 ':(exclude)tools/lcd05/firmware.js' tests/v05 tests/run.py tools/panel05.py \
+               docs/pins05.py docs/render_bridge05.py docs/render_bridge.py docs/render_wiring.py \
+               docs/wiring05.md.in docs/wiring05-requirements.txt \
                .github/workflows/windbridge05-pages.yml; then
             echo "Source has moved on. Skipping the older snapshot."
             exit 0
@@ -131,6 +164,8 @@ jobs:
           files=(
             docs/WindBridge05-simulator.html tools/lcd05/firmware.js docs/lcd05.png
             docs/lcd05/{wind,navigation,motion,diagnostics}.png
+            docs/wiring05.md docs/wiring05/windbridge05.pdf
+            docs/wiring05/{ports,lcd,controls,motion,digital,analog,manual,manual-analog,nmea,can,bench,checklist}.png
           )
           for file in "${files[@]}"; do
             install -D -m 0644 "$RUNNER_TEMP/snapshot/$file" "$file"
@@ -139,5 +174,5 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m "Refresh WindBridge05 offline simulator and LCDs from ${GITHUB_SHA:0:12}"
+              commit -m "Refresh WindBridge05 simulator, LCDs and wiring from ${GITHUB_SHA:0:12}"
           git push origin HEAD:refs/heads/feature/windbridge-v0.5

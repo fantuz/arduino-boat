@@ -23,6 +23,9 @@ void boot(bool service = false) {
   model::service = service;
   UCSR3B = _BV(TXEN3);
   UCSR2A = UCSR2B = ADCSRA = 0;
+  // Start in the opposite ADC bank so either bank must be selected explicitly.
+  ADCSRB = Pins05::cups < 62 ? _BV(MUX5) : 0;
+  ADMUX = 0xff;
   store = Boat04::Store{};
   setup();
   assert(Serial.baud == 115200 && !Serial1.baud && Serial1.written.empty());
@@ -35,6 +38,11 @@ void advance(uint32_t ms) {
   Serial2.advance(ms);
   Serial3.advance(ms);
   UCSR2A = Serial2.pending ? 0 : _BV(TXC2);
+  if (ADCSRA & _BV(ADSC)) {
+    const int bank = ADCSRB & _BV(MUX5) ? 8 : 0;
+    assert(Profile::analog && (ADMUX & ~7) == _BV(REFS0));
+    assert(54 + bank + (ADMUX & 7) == Pins05::cups);
+  }
   ADCSRA &= ~_BV(ADSC);
 }
 
@@ -179,7 +187,7 @@ void testSensors() {
       assert(Serial2.written.size() == 8 && Serial2.written[1] == 3);
       id = uint8_t(Serial2.written[0]);
       assert(id == 2 || (!Profile::analog && id == 3));
-      if constexpr (BW_DE_PIN == 7) assert(model::driver == HIGH);
+      assert(model::driver == (Profile::adapter.directionPin >= 0 ? HIGH : LOW));
       Serial2.written.clear();
       sentAt = ms;
       index = 0;

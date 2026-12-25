@@ -2,6 +2,7 @@
 #include <SPI.h>
 #include <NMEA2000_mcp.h>
 #include <N2kMessages.h>
+#include "Pins.h"
 
 #ifndef BW_CAN_MHZ
 #define BW_CAN_MHZ 16
@@ -17,7 +18,7 @@ static_assert(BW_CAN_MFG > 0 && BW_CAN_MFG < 2047, "Check the manufacturer code"
 static_assert(BW_CAN_PRODUCT > 0 && BW_CAN_PRODUCT < 65535UL, "Check the product code");
 
 class MegaCan : private tNMEA2000_mcp {
-  static const uint8_t cs = 53;
+  static const uint8_t cs = Pins05::canCS;
   uint8_t rxBudget = 0;
 
   // With no ISR the pinned driver sends wait_sent frames via trySend on

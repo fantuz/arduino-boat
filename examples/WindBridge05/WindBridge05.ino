@@ -1,4 +1,4 @@
-// WindBridge v0.5 development sketch. Mega 2560. See Profile.h before wiring.
+// WindBridge v0.5 development sketch. Mega 2560. See Pins.h and Profile.h before wiring.
 #include <Arduino.h>
 #include <BoatAcquisition.h>
 #include <BoatNmeaInput.h>
@@ -25,7 +25,7 @@ uint32_t motionFaults = 0;
 Boat05::Encoder encoder;
 Boat05::Button pageButton;
 void turn() {
-  encoder.edge(digitalRead(19), digitalRead(18));
+  encoder.edge(digitalRead(Pins05::encoderA), digitalRead(Pins05::encoderB));
 }
 #endif
 
@@ -78,12 +78,12 @@ void setup() {
     panel.begin();
 #endif
 #if BW_CONTROLS
-    pinMode(19, INPUT_PULLUP);
-    pinMode(18, INPUT_PULLUP);
-    pinMode(2, INPUT_PULLUP);
-    encoder.begin(digitalRead(19), digitalRead(18));
-    attachInterrupt(digitalPinToInterrupt(19), turn, CHANGE);
-    attachInterrupt(digitalPinToInterrupt(18), turn, CHANGE);
+    pinMode(Pins05::encoderA, INPUT_PULLUP);
+    pinMode(Pins05::encoderB, INPUT_PULLUP);
+    pinMode(Pins05::pageButton, INPUT_PULLUP);
+    encoder.begin(digitalRead(Pins05::encoderA), digitalRead(Pins05::encoderB));
+    attachInterrupt(digitalPinToInterrupt(Pins05::encoderA), turn, CHANGE);
+    attachInterrupt(digitalPinToInterrupt(Pins05::encoderB), turn, CHANGE);
 #endif
 #if BW_MOTION
     motion.begin();
@@ -288,7 +288,7 @@ void loop() {
     noInterrupts();
     const int8_t steps = encoder.take();
     interrupts();
-    knob.update(steps, pageButton.press(now, digitalRead(2) == LOW));
+    knob.update(steps, pageButton.press(now, digitalRead(Pins05::pageButton) == LOW));
 #endif
 #if BW_MOTION
     motion.tick(now);

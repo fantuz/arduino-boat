@@ -15,7 +15,7 @@ COMPILER = runpy.run_path(str(HERE.parent / "run.py"))["find_compiler"]
 PROFILES = [
     ("demo", []),
     ("panel", ["BW_PANEL=1"]),
-    ("digital", ["BW_SOURCE=Digital", "BW_TX3=1", "BW_DE_PIN=7", "BW_WATCHDOG=1", "BW_PANEL=1"]),
+    ("digital", ["BW_SOURCE=Digital", "BW_TX3=1", "BW_DE_PIN=Pins05::manualDE", "BW_WATCHDOG=1", "BW_PANEL=1"]),
     ("analog", ["BW_SOURCE=Analog", "BW_TX3=1", "BW_PANEL=1"]),
     ("monitor", ["BW_SOURCE=Digital", "BW_PANEL=1"]),
     ("listener", ["BW_SOURCE=Listener", "BW_PANEL=1"]),

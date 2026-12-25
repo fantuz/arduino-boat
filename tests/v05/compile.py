@@ -10,13 +10,13 @@ CAN = "BW_CAN=1 BW_SPI_CLEAR=1 BW_CAN_UNIQUE=123456 BW_CAN_MFG=2046 BW_CAN_PRODU
 CASES = {
     "default": "",
     "panelDemo": "BW_PANEL=1",
-    "panel": "BW_SOURCE=Digital BW_PANEL=1 BW_DE_PIN=7 BW_TX3=1",
+    "panel": "BW_SOURCE=Digital BW_PANEL=1 BW_DE_PIN=Pins05::manualDE BW_TX3=1",
     "digital": "BW_SOURCE=Digital BW_TX3=1",
-    "analog": "BW_SOURCE=Analog BW_PANEL=1 BW_DE_PIN=7 BW_USB=Diagnostics BW_TX3=1",
+    "analog": "BW_SOURCE=Analog BW_PANEL=1 BW_DE_PIN=Pins05::manualDE BW_USB=Diagnostics BW_TX3=1",
     "listener": "BW_SOURCE=Listener BW_PANEL=1 BW_TX3=1 BW_USB=Sentences BW_USB_VTG=1 BW_WP_LAT=0.0f BW_WP_LON=0.0f",
     "capture": "BW_SOURCE=Listener BW_USB=Capture",
     "service": f"BW_SOURCE=Digital {EEPROM} BW_SERVICE=1",
-    "direct": f"BW_SOURCE=Digital BW_TX3=1 BW_DE_PIN=7 BW_SERVICE_PIN=1 BW_USB=Diagnostics {EEPROM} BW_WATCHDOG=1 BW_RESET_HANDOFF=1",
+    "direct": f"BW_SOURCE=Digital BW_TX3=1 BW_DE_PIN=Pins05::manualDE BW_SERVICE_PIN=1 BW_USB=Diagnostics {EEPROM} BW_WATCHDOG=1 BW_RESET_HANDOFF=1",
     "handoff": f"BW_SOURCE=Analog BW_TX3=1 BW_USB=Diagnostics {EEPROM} BW_WATCHDOG=1 BW_RESET_HANDOFF=2",
 }
 REJECT = {

@@ -33,9 +33,10 @@ class MegaSensors final : public BoatWind::SensorPort {
   bool transmitting() const { return transmitting_; }
 
   void startAdc() override {
-    // Single, non-blocking A0 conversion. The Mega owns this ADC and AVcc.
-    ADCSRB &= ~_BV(MUX5);
-    ADMUX = _BV(REFS0);
+    // Single-ended AVcc conversion. MUX5 selects the upper bank A8..A15.
+    constexpr uint8_t channel = Pins05::cups - 54;
+    ADCSRB = (ADCSRB & ~_BV(MUX5)) | ((channel & 8) ? _BV(MUX5) : 0);
+    ADMUX = _BV(REFS0) | (channel & 7);
     ADCSRA = _BV(ADEN) | _BV(ADSC) | _BV(ADPS2) | _BV(ADPS1) | _BV(ADPS0);
   }
 

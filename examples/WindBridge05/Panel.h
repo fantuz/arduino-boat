@@ -42,7 +42,7 @@ class Panel {
   static const uint8_t width = 28, rows = 9, burst = 4;
   // Late construction matters. UTFT's constructor makes D22-D37 outputs.
   static UTFT &display() {
-    static UTFT screen(CTE32HR, 38, 39, 40, 41);
+    static UTFT screen(CTE32HR, Pins05::lcdRS, Pins05::lcdWR, Pins05::lcdCS, Pins05::lcdReset);
     return screen;
   }
   char shown[rows][width] = {};

@@ -9,7 +9,8 @@ inline std::string rows[9];
 class UTFT {
  public:
   UTFT(int type, int rs, int wr, int cs, int reset) {
-    assert(type == 21 && rs == 38 && wr == 39 && cs == 40 && reset == 41);
+    assert(type == CTE32HR && rs == Pins05::lcdRS && wr == Pins05::lcdWR &&
+           cs == Pins05::lcdCS && reset == Pins05::lcdReset);
     ++model::started;
   }
   void InitLCD(int orientation) { assert(orientation == LANDSCAPE); }

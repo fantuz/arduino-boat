@@ -1,6 +1,7 @@
 #pragma once
 #include "../../mega/Arduino.h"
-constexpr int A15 = 69, INPUT_PULLUP = 2, CHANGE = 1, TXC2 = 6, UDRIE2 = 5;
+#include "../../../examples/WindBridge05/Pins.h"
+constexpr int INPUT_PULLUP = 2, CHANGE = 1, TXC2 = 6, UDRIE2 = 5;
 inline int UCSR2A, UCSR2B;
 namespace model {
 inline bool service = false;
@@ -8,24 +9,25 @@ inline int driver = LOW, a = HIGH, b = HIGH, key = HIGH;
 inline void (*change)() = nullptr;
 inline bool masked = false;
 inline void mode(int pin, int direction) {
-  if (pin == A15 || pin == 2 || pin == 18 || pin == 19) assert(direction == INPUT_PULLUP);
-  else assert((pin == 7 || pin == LED_BUILTIN) && direction == OUTPUT);
+  if (pin == Pins05::service || pin == Pins05::pageButton ||
+      pin == Pins05::encoderA || pin == Pins05::encoderB) assert(direction == INPUT_PULLUP);
+  else assert((pin == Pins05::manualDE || pin == LED_BUILTIN) && direction == OUTPUT);
 }
 inline void writePin(int pin, int level) {
-  if (pin == 7) driver = level;
+  if (pin == Pins05::manualDE) driver = level;
   else digitalWrite(pin, level);
 }
 }
 inline int digitalRead(int pin) {
-  if (pin == A15) return model::service ? LOW : HIGH;
-  if (pin == 19) return model::a;
-  if (pin == 18) return model::b;
-  assert(pin == 2);
+  if (pin == Pins05::service) return model::service ? LOW : HIGH;
+  if (pin == Pins05::encoderA) return model::a;
+  if (pin == Pins05::encoderB) return model::b;
+  assert(pin == Pins05::pageButton);
   return model::key;
 }
 inline int digitalPinToInterrupt(int pin) { return pin; }
 inline void attachInterrupt(int pin, void (*handler)(), int mode) {
-  assert((pin == 18 || pin == 19) && mode == CHANGE);
+  assert((pin == Pins05::encoderA || pin == Pins05::encoderB) && mode == CHANGE);
   model::change = handler;
 }
 inline void noInterrupts() { model::masked = true; }

@@ -3,10 +3,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "../../../examples/WindBridge05/Pins.h"
 
 #define PC_IMPORT(name) __attribute__((import_module("panel"), import_name(name)))
 extern "C" PC_IMPORT("usb") void usbText(const uint8_t *, size_t);
-constexpr int LOW=0, HIGH=1, OUTPUT=1, INPUT_PULLUP=2, CHANGE=1, LED_BUILTIN=13, A15=69;
+constexpr int LOW=0, HIGH=1, OUTPUT=1, INPUT_PULLUP=2, CHANGE=1, LED_BUILTIN=13;
 constexpr int UDRIE2=5, TXC2=6, TXEN3=3, MUX5=3, REFS0=6;
 constexpr int ADEN=7, ADSC=6, ADPS2=2, ADPS1=1, ADPS0=0;
 constexpr int _BV(int bit) { return 1 << bit; }
@@ -14,14 +15,18 @@ inline int UCSR2B, UCSR2A, UCSR3B, ADCSRB, ADMUX, ADCSRA, ADC;
 
 namespace pc {
 inline uint32_t now = 0;
-inline int a = HIGH, b = HIGH, d2 = HIGH;
+inline int a = HIGH, b = HIGH, button = HIGH;
 inline void (*edge)();
 }
 inline uint32_t millis() { return pc::now; }
 inline uint32_t micros() { return pc::now * 1000; }
 inline void pinMode(int, int) {}
 inline void digitalWrite(int, int) {}
-inline int digitalRead(int pin) { return pin == 19 ? pc::a : pin == 18 ? pc::b : pc::d2; }
+inline int digitalRead(int pin) {
+  if (pin == Pins05::encoderA) return pc::a;
+  if (pin == Pins05::encoderB) return pc::b;
+  return pin == Pins05::pageButton ? pc::button : HIGH;
+}
 inline int digitalPinToInterrupt(int pin) { return pin; }
 inline void attachInterrupt(int, void (*fn)(), int) { pc::edge = fn; }
 inline void noInterrupts() {}

@@ -54,11 +54,13 @@ Under sail and Across the bow use a fictional route and waypoint. Replay and Ser
 
 ## Automatic publishing
 
-Push changes to `feature/windbridge-v0.5` to refresh the [live simulator](https://fantuz.github.io/arduino-boat/). The [Pages workflow](../.github/workflows/windbridge05-pages.yml) runs for the v0.5 sketch and its headers, shared library code under `src/`, the simulator under `tools/lcd05/`, its JavaScript tests and the workflow itself. Documentation-only changes and pushes to other branches, including v0.4, do not trigger it.
+Push changes to `feature/windbridge-v0.5` to refresh the [live simulator](https://fantuz.github.io/arduino-boat/). The [Pages workflow](../.github/workflows/windbridge05-pages.yml) runs for changes to the v0.5 sketch and headers, shared library, simulator, wiring generators and template, build dependencies, tests and the workflow itself. Pushes to other branches, including v0.4, do not trigger it.
 
 GitHub Actions compiles the sketch in the Listener configuration, tests the WebAssembly firmware, NMEA inputs and simulated serial adapter, then runs the packaged page in Chrome. The browser pauses the synthetic sailing demo at a fixed instant with a 016° reference and captures the four displays. The live page and offline HTML have identical contents. Pages publishes them together with the [combined preview](https://fantuz.github.io/arduino-boat/lcd05.png) and individual screenshots. A failed build or test leaves the previous download and site online.
 
-After deployment, a separate job updates the standalone HTML, `tools/lcd05/firmware.js`, `docs/lcd05.png` and the four PNGs in `docs/lcd05/` on the v0.5 branch. Only this job has repository write permission. It skips unchanged files and superseded builds. The generated files do not trigger another build. Pull the latest v0.5 branch before your next edit to include the automatic commit.
+The same run tests the sketch on a virtual Mega, reads the [pin assignments](../examples/WindBridge05/Pins.h) and generates the [wiring guide](wiring05.md#updating-the-wiring), 12 diagrams and printable PDF. The [wiring ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-wiring.zip) is a separate download from the offline simulator.
+
+After deployment, a separate job updates the standalone HTML, `tools/lcd05/firmware.js`, `docs/lcd05.png`, the four PNGs in `docs/lcd05/`, `docs/wiring05.md` and the drawings in `docs/wiring05/` on the v0.5 branch. Only this job has repository write permission. It skips unchanged files and superseded builds. The generated files do not trigger another build. Pull the latest v0.5 branch before your next edit to include the automatic commit.
 
 Check [workflow runs on the v0.5 branch](https://github.com/fantuz/arduino-boat/actions?query=branch%3Afeature%2Fwindbridge-v0.5) for status. Both HTML files carry the source commit ID in a `windbridge-revision` meta tag. The later snapshot commit refers to that same ID. Refresh an open tab or download the ZIP again to get the new version. The old `gh-pages` branch remains a static fallback.
 

@@ -1,6 +1,7 @@
 #pragma once
 #include <BoatAcquisition.h>
 #include <BoatNmeaOutput.h>
+#include "Pins.h"
 #include "src/Wind.h"
 #include "src/Settings.h"
 
@@ -16,13 +17,13 @@
 #define BW_DISPLAY BW_PANEL  // UTFT CTE32HR, 16-bit Mega shield
 #endif
 #ifndef BW_CONTROLS
-#define BW_CONTROLS BW_PANEL // Encoder A=D19 B=D18, momentary button D2, common GND
+#define BW_CONTROLS BW_PANEL // Encoder and button per Pins.h, common GND
 #endif
 #ifndef BW_MOTION
 #define BW_MOTION BW_PANEL   // LSM9DS1 behind a verified I2C level translator
 #endif
 #ifndef BW_SERVICE_PIN
-#define BW_SERVICE_PIN 0     // If enabled, sample A15 (D69) at power-up. Never D22.
+#define BW_SERVICE_PIN 0     // Sample Pins05::service at power-up if enabled.
 #endif
 #ifndef BW_SPI_CLEAR
 #define BW_SPI_CLEAR 0       // Confirm the shield leaves D50-D53 free before CAN
@@ -61,7 +62,7 @@
 #define BW_SERVICE 0         // 1 forces passive USB service on every boot
 #endif
 #ifndef BW_DE_PIN
-#define BW_DE_PIN -1         // -1 automatic, 7 manual, check your adapter
+#define BW_DE_PIN -1         // -1 automatic, Pins05::manualDE for a verified manual adapter
 #endif
 
 namespace Profile {
@@ -73,7 +74,7 @@ constexpr bool listener = source == Boat04::Source::Listener;
 constexpr bool analog = source == Boat04::Source::Analog;
 constexpr bool sensors = analog || source == Boat04::Source::Digital;
 constexpr bool capture = usb == Usb::Capture;
-constexpr uint8_t servicePin = A15;
+constexpr uint8_t servicePin = Pins05::service;
 constexpr uint32_t inputBaud = 4800;
 constexpr uint32_t maxAgeMs = 1500;
 constexpr BoatWind::Adapter adapter = {BW_DE_PIN, true};
@@ -83,7 +84,8 @@ static_assert(!BW_USB_VTG || (usb == Usb::Sentences && !demo),
               "VTG requires a real navigation input and USB Sentences");
 static_assert(!(capture || demo) || (!BW_TX3 && !BW_CAN),
               "Demo and Capture must never drive field outputs");
-static_assert(BW_DE_PIN == -1 || BW_DE_PIN == 7, "Select automatic direction or manual D7");
+static_assert(BW_DE_PIN == -1 || BW_DE_PIN == Pins05::manualDE,
+              "Select automatic direction or Pins05::manualDE");
 static_assert(BW_EEPROM_BASE == -1 || (BW_EEPROM_BASE >= 0 && BW_EEPROM_BASE <= 4032),
               "Reserve two adjacent 32-byte slots within the Mega EEPROM");
 

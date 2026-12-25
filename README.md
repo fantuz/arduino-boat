@@ -6,9 +6,11 @@
 
 Click the knob to cycle through the four pages, scroll over it to change the reference, or open Replay to try your own NMEA log. The demo runs in your browser without a Mega.
 
-[Download v0.5 branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.5.zip) · [Setup and tests](docs/windbridge05.md) · [Pin changes](docs/wiring05.md) · [12-page wiring PDF](docs/wiring05/windbridge05.pdf) · [Pre-power checklist](docs/wiring05/checklist.png)
+[Download v0.5 branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.5.zip) · [Setup and tests](docs/windbridge05.md) · [Wiring guide](docs/wiring05.md) · [12-page wiring PDF](docs/wiring05/windbridge05.pdf) · [Pre-power checklist](docs/wiring05/checklist.png)
 
-**Power off before moving from v0.4. Remove the D22 strap and the old D16 talker. Disconnect the sensor adapter from D18/D19.** The panel uses those pins for LCD data, RS-485 TX and the encoder. Check the shield and level conversion first. Keep the original unit intact.
+**Power off before moving from v0.4. Remove the D22 strap and the old D16 talker. Disconnect the sensor adapter from D18/D19.** The panel uses D22 for LCD data and D16 for RS-485 TX. Follow the current encoder drawing. Check the shield and level conversion first. Keep the original unit intact.
+
+[Download the latest wiring PDF and all 12 diagrams](https://fantuz.github.io/arduino-boat/WindBridge05-wiring.zip). Changing [Pins.h](examples/WindBridge05/Pins.h) on the v0.5 branch automatically rebuilds the guide and drawings. Match the pin map code on each sheet with the guide for your build before wiring.
 
 Open [WindBridge05](examples/WindBridge05/WindBridge05.ino) on a spare Mega. The default is a USB-only wind demo at 115200 baud. [Profile.h](examples/WindBridge05/Profile.h) lets you test each part before selecting the complete panel. This branch adds live apparent wind to the graphical navigation display, keeps [RX3 and optional USB VTG](docs/nav05.md), and includes the [encoder, page switch and LSM9DS1](docs/motion05.md). No steering commands are emitted.
 

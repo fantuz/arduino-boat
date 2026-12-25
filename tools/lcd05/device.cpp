@@ -19,14 +19,14 @@ HOST(page) int activePage() { return knob.screen; }
 HOST(reference) int reference() { return knob.selected ? int(knob.track) : -1; }
 
 HOST(control) void control(int steps, int pageIndex) {
-  // A complete D2 click is supplied as a pair of already-held contact
+  // A complete button click is supplied as a pair of already-held contact
   // states. Backdate the leading edge to let the button debounce at the
   // current clock, even when the user has paused replay to inspect a fix.
   if (pageIndex == -1) {
-    pc::d2 = LOW;
+    pc::button = LOW;
     pageButton.press(pc::now - 30, true);
     loop();
-    pc::d2 = HIGH;
+    pc::button = HIGH;
     pageButton.press(pc::now - 30, false);
     loop();
   } else if (pageIndex >= 0 && pageIndex < 4) {
