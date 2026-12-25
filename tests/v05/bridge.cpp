@@ -70,7 +70,8 @@ void idlePanel() {
   assert(!model::started && !model::change && !Wire.begins && !model::paints);
 }
 
-void testPanel() {
+// Each test binary selects exactly one of these four profiles in main().
+[[maybe_unused]] void testPanel() {
   run(400);
   assert(contains(0,"APPARENT WIND") && contains(0,"DEMO") && contains(1,"LIVE"));
   assert(model::change && !model::masked);
@@ -111,7 +112,7 @@ void simulate() {
   std::cout << "Panel simulator: independent depth, wind and RMC gaps passed\n";
 }
 
-void testReceiver() {
+[[maybe_unused]] void testReceiver() {
   assert(Serial3.baud == 4800 && !Serial2.baud);
   if (Profile::capture) {
     idlePanel();
@@ -151,7 +152,7 @@ void testReceiver() {
   } else simulate();
 }
 
-void testStorage() {
+[[maybe_unused]] void testStorage() {
   idlePanel();
   assert(!running && !Serial2.baud && !Serial3.baud);
   boot(true);
@@ -164,7 +165,7 @@ void testStorage() {
   boot();
   assert(running && Serial3.baud && model::started == 1 && settings.tauMs == 1000);
 }
-void testSensors() {
+[[maybe_unused]] void testSensors() {
   assert(Serial2.baud == 9600 && Serial3.baud == 4800);
   // Deliberately disagree with the digital and analog speed sources.
   const std::string stream = rmc + depth + fix + "$IIMWV,65.5,R,3.7,M,V*1B\r\n";
