@@ -2,7 +2,9 @@
 
 ## WindBridge05 · Mega 2560 colour panel
 
-**[PC simulator](docs/WindBridge05-simulator.html)** · [Controls and NMEA replay guide](docs/lcd05.md). On GitHub, choose **Download raw file** and open the saved HTML in a browser. Turn the virtual encoder, replay NMEA sentences and simulate loss of individual instruments without a Mega.
+**[Launch the LCD simulator](https://fantuz.github.io/arduino-boat/)** · [Controls and NMEA replay guide](docs/lcd05.md) · [Offline HTML](docs/WindBridge05-simulator.html)
+
+Click the knob to cycle through the four pages, scroll over it to change the reference, or open Replay to try your own NMEA log. The demo runs in your browser without a Mega.
 
 [Download v0.5 branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.5.zip) · [Setup and tests](docs/windbridge05.md) · [Pin changes](docs/wiring05.md) · [12-page wiring PDF](docs/wiring05/windbridge05.pdf) · [Pre-power checklist](docs/wiring05/checklist.png)
 

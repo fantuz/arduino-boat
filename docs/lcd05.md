@@ -1,6 +1,8 @@
 # Try the WindBridge05 LCD on a PC
 
-Open [WindBridge05-simulator.html](WindBridge05-simulator.html) on GitHub, choose **Download raw file**, then open the saved file in a desktop browser. It starts offline in **Demo → Under sail**. No Arduino, server or installation is needed.
+**[Launch the simulator in your browser](https://fantuz.github.io/arduino-boat/)**. It starts in **Demo → Under sail**. Click the knob to try the four LCD pages. No download or Arduino is needed.
+
+For offline use, open [WindBridge05-simulator.html](WindBridge05-simulator.html) on GitHub, choose **Download raw file**, then open the saved file in a desktop browser.
 
 If you extracted the repository, you can also open [tools/lcd05/index.html](../tools/lcd05/index.html). Keep the adjacent files together for this version.
 
@@ -40,7 +42,7 @@ The RX3 monitor shows the four latest sentences and how the sketch treated them.
 
 **Serial** is optional. Use a desktop browser with Web Serial, such as Edge or Chrome, and a separate receive-only NMEA 0183 interface. Click **Choose port** to select it. The adapter must provide raw 4800 8N1 sentences with checksums and CRLF. The serial reader has no transmit path. Keep the window in the foreground, then disconnect when done. This simulator does not set up or test vessel wiring. The Mega's 115200 USB diagnostics are a different data format.
 
-The browser processes logs locally. The simulator has no network calls, storage of logs or telemetry. Raw NMEA can contain your location. Check the RX3 monitor before sharing a screenshot.
+The browser processes logs locally. After the page loads, the simulator makes no network requests and does not save or upload logs. Raw NMEA can contain your location. Check the RX3 monitor before sharing a screenshot.
 
 ## What runs on the PC
 
@@ -49,6 +51,8 @@ The compiled [WindBridge05 sketch](../examples/WindBridge05/WindBridge05.ino) ru
 Under sail and Across the bow use a fictional route and waypoint. Replay and Serial supply no waypoint or IMU. In those modes blank motion readings and rising IMU fault counts are expected. The input is the listener profile, so wind comes from MWV. There is no simulated Modbus or analog sensor acquisition, steering, CAN output, electronics validation or measurement of real Mega timing.
 
 ## Build and test
+
+GitHub Pages serves a standalone copy of `docs/WindBridge05-simulator.html` as `index.html` from the root of `gh-pages`. When releasing an update, copy the tested file to that branch and keep its `.nojekyll` marker. Changes on the development branch stay separate until published.
 
 The included firmware.js already contains the runnable firmware. From the repository root, use Python 3 to package the complete folder into one portable HTML file.
 
