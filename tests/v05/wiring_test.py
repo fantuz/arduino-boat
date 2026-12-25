@@ -31,7 +31,8 @@ def check_drivers():
         assert f"pinMode(Pins05::{signal}," in main
         assert f"digitalRead(Pins05::{signal})" in main
     assert "servicePin=Pins05::service;" in profile and "digitalRead(Profile::servicePin)" in main
-    assert "BW_DE_PIN==Pins05::manualDE" in profile
+    assert "pin==-1||pin==Pins05::manualDE" in profile
+    assert "static_assert(validDirectionPin(BW_DE_PIN)," in profile
     assert "Pins05::cups-54" in sensors and "Profile::adapter.directionPin" in sensors
     assert "cs=Pins05::canCS;" in compact("MegaCan.h")
     assert ("CTE32HR,Pins05::lcdRS,Pins05::lcdWR,Pins05::lcdCS,Pins05::lcdReset"

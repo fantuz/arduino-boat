@@ -78,13 +78,16 @@ constexpr uint8_t servicePin = Pins05::service;
 constexpr uint32_t inputBaud = 4800;
 constexpr uint32_t maxAgeMs = 1500;
 constexpr BoatWind::Adapter adapter = {BW_DE_PIN, true};
+constexpr bool validDirectionPin(int pin) {
+  return pin == -1 || pin == Pins05::manualDE;
+}
 
 static_assert(!capture || listener, "Capture needs the isolated RX3 listener");
 static_assert(!BW_USB_VTG || (usb == Usb::Sentences && !demo),
               "VTG requires a real navigation input and USB Sentences");
 static_assert(!(capture || demo) || (!BW_TX3 && !BW_CAN),
               "Demo and Capture must never drive field outputs");
-static_assert(BW_DE_PIN == -1 || BW_DE_PIN == Pins05::manualDE,
+static_assert(validDirectionPin(BW_DE_PIN),
               "Select automatic direction or Pins05::manualDE");
 static_assert(BW_EEPROM_BASE == -1 || (BW_EEPROM_BASE >= 0 && BW_EEPROM_BASE <= 4032),
               "Reserve two adjacent 32-byte slots within the Mega EEPROM");
