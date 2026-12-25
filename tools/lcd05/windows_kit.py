@@ -23,7 +23,7 @@ AVRDUDE = ("avrdude_8.0-arduino.1_Windows_32bit.tar.gz",
            "https://downloads.arduino.cc/tools/avrdude_8.0-arduino.1_Windows_32bit.tar.gz",
            "833aa1a66a8e70cd597fcfdbd7e559a91a00eca1d7aa3be2ce9bcadf7ccb987c")
 USB_DRIVERS = {"arduino.inf", "arduino.cat", "genuino.inf", "genuino.cat"}
-WCH = ("CH341SER-4.0.EXE", "https://www.wch-ic.com/download/file?id=65",
+WCH = ("CH341SER.EXE", "https://www.wch-ic.com/download/file?id=65",
        "458c37bdafbe4ce3cd0baf728c232b4b765b36d7463956e9b94cdf099212cad1")
 DISCOVERY = [
     ("serial-discovery", "1.5.2", "092a79abd00e0b7203e09c8a2c5132901f3f1365467dd91150b127ad69764c73"),
@@ -86,11 +86,14 @@ Drivers/WCH/CH341SER.EXE is the original signed WCH CH340/CH341 installer,
 version 4.0, copyright WCH (Nanjing Qinheng Microelectronics Co., Ltd.).
 It is provided for matching USB serial interfaces under the vendor's terms.
 https://www.wch-ic.com/downloads/ch341ser_exe.html
-The cache filename includes the version. The vendor URL can change.
+The signed file is pinned in tools/lcd05/vendor/WCH as the vendor URL
+can change and is not always reachable from the GitHub build runner.
 """]
 
-    def read(name, url, expected):
+    def read(name, url, expected, *, bundled=None):
         records.append(f"{name}\n{url}\nSHA-256 {expected}\n")
+        if bundled is not None:
+            return verified_input(bundled, False, name, url, expected)
         return verified_input(cache, fetch, name, url, expected)
 
     # Never copy settings from an installed IDE. Supply local indexes so the
@@ -118,7 +121,7 @@ The cache filename includes the version. The vendor URL can change.
         archive.writestr(ctags + "ctags.exe", src.extractfile("windows_386/ctags.exe").read())
 
     uploader = PACKAGES + "arduino/tools/avrdude/8.0.0-arduino1/"
-    archive.writestr("Drivers/WCH/CH341SER.EXE", read(*WCH))
+    archive.writestr("Drivers/WCH/CH341SER.EXE", read(*WCH, bundled=HERE / "vendor/WCH"))
     with tarfile.open(fileobj=BytesIO(read(*AVRDUDE)), mode="r:gz") as src:
         for name in ("bin/avrdude.exe", "etc/avrdude.conf", "LICENSE.txt"):
             data = src.extractfile("avrdude_Windows_32bit/" + name).read()
