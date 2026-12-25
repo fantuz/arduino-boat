@@ -1,0 +1,3 @@
+# Keep byte offsets intact on Windows checkouts.
+*.pdf binary
+*.png binary
