@@ -162,6 +162,8 @@
   $("inc").onclick = () => control(1);
   $("help").onclick = () => $("guide").showModal();
   $("dismiss").onclick = () => $("guide").close();
+  $("wiringOpen").onclick = () => $("wiring").showModal();
+  $("wiringClose").onclick = () => $("wiring").close();
   $("hold").onclick = () => hold(!held);
   $("pause").onclick = () => pause(!paused);
   $("reset").onclick = () => {
@@ -215,8 +217,8 @@
     if (event.deltaY) control(-Math.sign(event.deltaY) * (event.shiftKey ? 10 : 1));
   }, {passive:false});
   document.addEventListener("keydown", event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || $("guide").open ||
-        event.target.matches("textarea,select,input,[contenteditable]")) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]") ||
+        event.target.matches("textarea,select,input,a,[contenteditable]")) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight")
       control((event.key === "ArrowRight" ? 1 : -1) * (event.shiftKey ? 10 : 1));
     else if (event.key.toLowerCase() === "n" || (event.key === " " && !event.target.matches("button"))) {

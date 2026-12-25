@@ -53,6 +53,38 @@ async function captureScreens(page, preview) {
   console.log("Captured four native LCDs and the combined preview.");
 }
 
+async function checkDownloads(page, width) {
+  const base = "https://fantuz.github.io/arduino-boat/";
+  const sheets = ["ports","lcd","controls","motion","digital","analog","manual",
+    "manual-analog","nmea","can","bench","checklist"];
+  // Check link actionability without navigating away or downloading from the network.
+  const pdf = page.locator('a#wiringPdf[target="_blank"][rel~="noopener"]');
+  const offline = page.locator("a#offlineZip[download]");
+  await pdf.click({trial:true});
+  await offline.click({trial:true});
+  assert.equal(await pdf.getAttribute("href"), base + "wiring05/windbridge05.pdf");
+  assert.equal(await offline.getAttribute("href"), base + "WindBridge05-offline.zip");
+
+  const dialog = page.locator("dialog#wiring:modal");
+  const lcd = page.locator("#lcd");
+  const paused = await lcd.getAttribute("aria-label");
+  await page.locator("#wiringOpen").click();
+  await dialog.waitFor();
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), "Wiring overflow at " + width);
+  const links = dialog.locator('a[href$=".png"][target="_blank"][rel~="noopener"]:visible');
+  assert.deepEqual(await links.evaluateAll(items => items.map(a => a.href)),
+    sheets.map(name => base + "wiring05/" + name + ".png"));
+  const zip = dialog.locator("a#wiringZip[download]");
+  await zip.click({trial:true});
+  assert.equal(await zip.getAttribute("href"), base + "WindBridge05-wiring.zip");
+  await page.keyboard.press("n");
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await lcd.getAttribute("aria-label"), paused, "Dialog keys changed the LCD");
+  if (width <= 390) await page.locator("#wiringClose").click();
+  else await page.keyboard.press("Escape");
+  await dialog.waitFor({state:"hidden"});
+}
+
 async function test(browser) {
   const page = await browser.newPage({viewport:{width:1366,height:840}});
   page.setDefaultTimeout(5000);
@@ -161,12 +193,14 @@ async function test(browser) {
   await click('[data-mode="demo"]');
   await page.waitForFunction(() => window.fakes.closed === 1);
   assert.deepEqual(await page.evaluate(() => window.fakes),{opened:1,closed:1,written:0,baud:4800});
+  await click("#pause");
   for (const width of [1440,1024,768,390,320]) {
     await page.setViewportSize({width,height:860});
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Overflow at " + width);
+    await checkDownloads(page, width);
   }
   assert.deepEqual(errors, []);
-  console.log("Passed LCD, knob, shortcuts, demo failures, monitor, log import, mock serial and viewports.");
+  console.log("Passed LCD, knob, shortcuts, demo failures, monitor, log import, mock serial, downloads and viewports.");
 }
 
 (async () => {

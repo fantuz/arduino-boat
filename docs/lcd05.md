@@ -2,6 +2,8 @@
 
 **[Launch the simulator in your browser](https://fantuz.github.io/arduino-boat/)**. It starts in **Demo → Under sail**. Click the knob to try the four LCD pages. No download or Arduino is needed.
 
+Use **Wiring diagrams** (**Diagrams** on phones) to open any of the 12 numbered sheets, read the [wiring guide](wiring05.md) or download the [complete wiring ZIP](https://fantuz.github.io/arduino-boat/WindBridge05-wiring.zip). **Wiring PDF** opens all 12 sheets for printing in a new tab. **Offline simulator** downloads the simulator and LCD screenshots. These links always point to the latest published v0.5 files, even from a saved simulator. Download both ZIPs before going offline and check the pin map code against your sketch's guide before wiring.
+
 **[Download the offline simulator and screenshots](https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip)**. Extract the ZIP and open `WindBridge05-simulator.html` in a desktop browser. The HTML works on its own. The ZIP also includes the four 480 × 320 PNGs and a combined preview. For just the HTML, open [the standalone file](WindBridge05-simulator.html) on GitHub and choose **Download raw file**.
 
 If you extracted the repository, you can also open [tools/lcd05/index.html](../tools/lcd05/index.html). Keep the adjacent files together for this version.
@@ -44,7 +46,7 @@ The RX3 monitor shows the four latest sentences and how the sketch treated them.
 
 **Serial** is optional. Use a desktop browser with Web Serial, such as Edge or Chrome, and a separate receive-only NMEA 0183 interface. Click **Choose port** to select it. The adapter must provide raw 4800 8N1 sentences with checksums and CRLF. The serial reader has no transmit path. Keep the window in the foreground, then disconnect when done. This simulator does not set up or test vessel wiring. The Mega's 115200 USB diagnostics are a different data format.
 
-The browser processes logs locally. After the page loads, the simulator makes no network requests and does not save or upload logs. Raw NMEA can contain your location. Check the RX3 monitor before sharing a screenshot.
+The browser processes logs locally. The simulator makes no automatic network requests after loading and does not save or upload logs. Opening the linked documents or downloads requires internet access. Raw NMEA can contain your location. Check the RX3 monitor before sharing a screenshot.
 
 ## What runs on the PC
 

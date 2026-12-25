@@ -28,6 +28,8 @@
  <symbol id="term" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
  <symbol id="usb" viewBox="0 0 24 24"><path d="M12 3v18m-6-10v3l6 3m6-9v3l-6 3M10 5l2-3 2 3"/><circle cx="6" cy="9" r="1.5"/><rect x="16.5" y="5" width="3" height="3"/></symbol>
  <symbol id="rx" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M3 15v5h18v-5"/></symbol>
+ <symbol id="wires" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M5 7.5V10q0 2 2 2h10q2 0 2-2V7.5M12 12v4.5"/></symbol>
+ <symbol id="document" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8M8 16h6"/></symbol>
  <symbol id="plug" viewBox="0 0 24 24"><path d="M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zm7 10v4"/></symbol>
 </svg>
 <header>
@@ -37,6 +39,11 @@
    <button id="help" title="Controls and simulator details" aria-label="Controls and simulator details"><svg><use href="#keyboard"/></svg><span>Controls</span></button>
    <button id="reset" title="Restart the virtual Mega" aria-label="Reset simulator"><svg><use href="#resetIcon"/></svg><span>Reset</span></button>
   </div>
+  <nav class="resources" aria-label="Wiring and downloads">
+   <button id="wiringOpen" aria-haspopup="dialog" aria-controls="wiring" aria-label="Wiring diagrams"><svg aria-hidden="true"><use href="#wires"/></svg><span><span class="long">Wiring </span>diagrams</span></button>
+   <a id="wiringPdf" href="https://fantuz.github.io/arduino-boat/wiring05/windbridge05.pdf" target="_blank" rel="noopener" title="Open all 12 wiring sheets in a new tab"><svg aria-hidden="true"><use href="#document"/></svg>Wiring PDF</a>
+   <a id="offlineZip" href="https://fantuz.github.io/arduino-boat/WindBridge05-offline.zip" download target="_blank" rel="noopener" aria-label="Download offline simulator and LCD screenshots (ZIP)" title="Download the simulator and LCD screenshots (ZIP)"><svg aria-hidden="true"><use href="#rx"/></svg>Offline simulator</a>
+  </nav>
  </div>
 </header>
 <main class="container">
@@ -126,6 +133,28 @@
  <noscript>JavaScript and WebAssembly are required to run the simulator.</noscript>
  <p id="error" role="alert" hidden></p>
 </main>
+<dialog id="wiring" aria-labelledby="wiringTitle">
+ <div class="title"><h2 id="wiringTitle">Wiring diagrams</h2><button id="wiringClose" aria-label="Close wiring diagrams" autofocus><svg><use href="#close"/></svg></button></div>
+ <p>12 sheets for the Mega 2560. Each opens in a new tab.</p>
+ <nav class="sheets" aria-label="Wiring sheets">
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/ports.png" target="_blank" rel="noopener"><span>01</span>Mega 2560 overview</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/lcd.png" target="_blank" rel="noopener"><span>02</span>Colour LCD</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/controls.png" target="_blank" rel="noopener"><span>03</span>Rotary encoder and button</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/motion.png" target="_blank" rel="noopener"><span>04</span>Motion sensor</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/digital.png" target="_blank" rel="noopener"><span>05</span>Digital wind · Auto RS-485</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/analog.png" target="_blank" rel="noopener"><span>06</span>Analog wind · Auto RS-485</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/manual.png" target="_blank" rel="noopener"><span>07</span>Digital wind · Manual RS-485</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/manual-analog.png" target="_blank" rel="noopener"><span>08</span>Analog wind · Manual RS-485</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/nmea.png" target="_blank" rel="noopener"><span>09</span>NMEA 0183 input and output</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/can.png" target="_blank" rel="noopener"><span>10</span>NMEA 2000 and CAN</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/bench.png" target="_blank" rel="noopener"><span>11</span>USB bench test and service</a>
+  <a href="https://fantuz.github.io/arduino-boat/wiring05/checklist.png" target="_blank" rel="noopener"><span>12</span>Pre-power checklist</a>
+ </nav>
+ <div class="wiringLinks">
+  <a href="https://github.com/fantuz/arduino-boat/blob/feature/windbridge-v0.5/docs/wiring05.md" target="_blank" rel="noopener">Wiring guide ↗</a>
+  <a id="wiringZip" href="https://fantuz.github.io/arduino-boat/WindBridge05-wiring.zip" download target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#rx"/></svg>Diagrams + PDF (ZIP)</a>
+ </div>
+</dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
  <div class="title"><h2 id="guideTitle">Using the simulator</h2><button id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
  <dl>
