@@ -48,7 +48,7 @@ void passive() {
   assert(!guard.active() && !Serial1.written.size() && !Serial2.written.size());
 }
 
-void serviceTests() {
+[[maybe_unused]] void serviceTests() {
   constexpr int base = BW_EEPROM_BASE < 0 ? 0 : BW_EEPROM_BASE;
   boot();
   passive();
@@ -101,7 +101,7 @@ void serviceTests() {
   std::cout << "Service lock, provisioning, reboot and CRC recovery passed\n";
 }
 
-void listenerTests() {
+[[maybe_unused]] void listenerTests() {
   boot();
   assert(running && !Serial1.baud && !(UCSR3B & _BV(TXEN3)));
   assert(Serial3.baud == 4800 && Serial2.baud == (BW_TX2 ? 4800u : 0u));
@@ -150,7 +150,7 @@ void listenerTests() {
   std::cout << "Listener validity, cadence, expiry and recovery passed\n";
 }
 
-void sensorTests() {
+[[maybe_unused]] void sensorTests() {
   boot();
   assert(running && Serial1.baud == 9600 && Serial2.baud == 4800);
   const std::string stream = "$WIMWV,65.5,R,7.2,N,A*10\r\n";
