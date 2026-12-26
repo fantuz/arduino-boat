@@ -21,6 +21,8 @@ def offline_page(page):
     markup = markup.replace('href="https://fantuz.github.io/arduino-boat/wiring05/',
                             'href="wiring05/')
     markup = markup.replace("</title>", " · Offline</title>", 1)
+    # The extracted kit links to its bundled Arduino sources in the footer.
+    markup = re.sub(r'<a id="projectSource"[^>]*>.*?</a>', "", markup, flags=re.S)
 
     # Neither ZIP is needed once extracted. Link to the local previews instead.
     for control, target, label, icon in [
