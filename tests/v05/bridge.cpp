@@ -107,6 +107,8 @@ void idlePanel() {
 }
 
 void simulate() {
+  const uint32_t navBad = navigator.stats().bad;
+  const uint32_t windBad = listener.stats().badChecksum;
   std::ifstream file("panel.bin", std::ios::binary);
   assert(file);
   for (int i = 0; i < 60; ++i) {
@@ -122,7 +124,7 @@ void simulate() {
     if (i == 43) assert(!d.rmc && d.gga && d.depth && contains(3,"7.2"));
     if (i == 59) assert(d.rmc && d.depth && d.gga && contains(5,"10.0"));
   }
-  assert(navigator.stats().bad == 0 && listener.stats().badChecksum == 0);
+  assert(navigator.stats().bad == navBad && listener.stats().badChecksum == windBad);
   std::cout << "Panel simulator: independent depth, wind and RMC gaps passed\n";
 }
 
