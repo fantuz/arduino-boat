@@ -231,8 +231,10 @@ internal sealed class UploadFailure : IOException
 
 internal static class Recovery
 {
-    static readonly string Root = Path.Combine(
+    internal static string Root = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "WindBridge-Backups");
+    internal static Func<string[]> Ports = () => SerialPort.GetPortNames();
+    internal static Func<string, ILink> Connect = port => new UsbLink(port);
 
     static string Ask(string prompt)
     {
@@ -302,21 +304,22 @@ internal static class Recovery
             Console.WriteLine("Opening USB resets the board and can restart its sketch.");
             Console.WriteLine("Use only an identified, isolated stock Mega 2560 on USB power.");
             Console.WriteLine("Close serial monitors. Enter a blank answer to cancel.");
-            string[] ports = SerialPort.GetPortNames();
+            string[] ports = Ports();
             Console.WriteLine("All serial ports: " + string.Join(", ", ports));
             if (ports.Length == 0) throw new IOException("No COM ports. See Arduino/START.html.");
             string port = Ask("Mega USB port (example COM7)").ToUpperInvariant();
             if (!Regex.IsMatch(port, "^COM[1-9][0-9]{0,3}$") || !ports.Contains(port))
                 throw new IOException("Select the Mega's current COM port.");
             string confirm = args[0].ToUpperInvariant() + " " + port;
-            if (Ask("Type " + confirm) != confirm || !SerialPort.GetPortNames().Contains(port))
+            if (Ask("Type " + confirm) != confirm || !Ports().Contains(port))
                 throw new OperationCanceledException();
 
             string label = upload ? "before-upload" : saved == null ? "original" : "before-restore";
             string dest = Path.Combine(Root, "Mega2560-" +
                 DateTime.UtcNow.ToString("yyyyMMdd-HHmmss'Z'", CultureInfo.InvariantCulture) +
                 "-" + label + "-" + port + "-" + Guid.NewGuid().ToString("N").Substring(0, 8));
-            return Run(args[0], upload ? args[1] : null, port, dest, application, saved, () => new UsbLink(port));
+            return Run(args[0], upload ? args[1] : null, port, dest, application, saved,
+                () => Connect(port));
         }
         catch (OperationCanceledException)
         {

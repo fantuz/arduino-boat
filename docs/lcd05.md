@@ -66,6 +66,8 @@ If writing starts and the upload fails, both profiles use the verified backup fr
 
 The [launcher](../tools/lcd05/Upload.cmd) uses AVRDUDE 8.0-arduino.1 on a virtual Mega to compare the compiled HEX and binary. The [Windows recovery utility](../tools/lcd05/recovery/Mega.cs) keeps one USB connection at 115200 baud for backup, upload and verification. Normal uploads write only application pages below `0x3C000` and verify flash and unchanged EEPROM. Recovery can write changed EEPROM blocks. Neither operation writes the bootloader, fuses or lock bits. The virtual test cannot check a cable, driver or bootloader.
 
+The portable AVR compiler accepts an extracted path up to 100 characters using ASCII letters, digits, spaces, underscore, hyphen and period. Move the whole kit to `C:\WindBridge05` if the launcher rejects its current folder. This check runs before the compiler and before any USB access.
+
 ### If Windows does not show a COM port
 
 Keep an existing working driver. Windows includes [USB serial support](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/usb-driver-installation-based-on-compatible-ids). If a data cable and a different USB port do not help, look under **Device Manager → device properties → Details → Hardware Ids**.

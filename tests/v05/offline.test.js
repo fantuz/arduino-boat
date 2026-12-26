@@ -61,6 +61,20 @@ async function test(browser, file) {
   assert.match(await build.locator("main").innerText(), /Compile\.cmd listener/);
   assert.match(await build.locator("main").innerText(), /Upload\.cmd test listener/);
   assert.match(await build.locator("main").innerText(), /UPLOAD COM7/);
+  assert.match(await build.locator("main").innerText(), /C:\\WindBridge05/);
+  assert.equal(await build.locator('nav a[href="BENCH.md"]').evaluate(a => a.href), local("Arduino/BENCH.md"));
+  const benchUrl = new URL("Arduino/BENCH.md", entry);
+  const benchText = fs.readFileSync(benchUrl, "utf8");
+  assert.match(benchText, /Staged physical acceptance/);
+  const benchTargets = [...benchText.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]);
+  assert.deepEqual(new Set(benchTargets), new Set(["START.html", "../wiring05.html",
+    "../wiring05/windbridge05.pdf", "../wiring05/checklist.png", "START.html#backup",
+    "WindBridge05/Pins.h"]));
+  for (const target of benchTargets) {
+    const url = new URL(target, benchUrl);
+    url.hash = "";
+    assert.ok(fs.statSync(fileURLToPath(url)).isFile(), "Missing bench resource: " + target);
+  }
   assert.match(await build.locator("#backup").innerText(), /EEPROM/);
   assert.equal(await build.locator('aside a[href="#recovery"]').count(), 1);
   assert.equal(await build.locator("#recovery").innerText(), "If the upload fails");

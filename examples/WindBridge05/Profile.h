@@ -52,6 +52,9 @@
 #ifndef BW_WATCHDOG
 #define BW_WATCHDOG 0        // Requires qualified BW_RESET_HANDOFF, see the guide
 #endif
+#ifndef BW_TEST_WATCHDOG_STALL
+#define BW_TEST_WATCHDOG_STALL 0 // Bench-only Demo stall; never use in an operating build
+#endif
 #ifndef BW_CAN
 #define BW_CAN 0             // MCP2515, additional libraries and identity required
 #endif
@@ -87,6 +90,11 @@ static_assert(!BW_USB_VTG || (usb == Usb::Sentences && !demo),
               "VTG requires a real navigation input and USB Sentences");
 static_assert(!(capture || demo) || (!BW_TX3 && !BW_CAN),
               "Demo and Capture must never drive field outputs");
+static_assert(!BW_TEST_WATCHDOG_STALL ||
+              (BW_WATCHDOG && demo && usb == Usb::Diagnostics && !BW_PANEL && !BW_DISPLAY &&
+               !BW_CONTROLS && !BW_MOTION && BW_EEPROM_BASE == -1 && !BW_TX3 && !BW_CAN &&
+               !BW_SERVICE && !BW_SERVICE_PIN),
+              "Watchdog stall probe requires bare USB Diagnostics Demo with storage, panel, service and field outputs off");
 static_assert(validDirectionPin(BW_DE_PIN),
               "Select automatic direction or Pins05::manualDE");
 static_assert(BW_EEPROM_BASE == -1 || (BW_EEPROM_BASE >= 0 && BW_EEPROM_BASE <= 4032),

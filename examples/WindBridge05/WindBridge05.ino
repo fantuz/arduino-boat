@@ -269,6 +269,15 @@ void loop() {
     console.tick(store, now);
     return;
   }
+#if BW_TEST_WATCHDOG_STALL
+  // Physical acceptance probe only. The profile rejects every field-output
+  // source. A healthy build reaches 500 ms, then deliberately stops feeding.
+  if (now >= 500) {
+    Serial.println(guard.retry() ? F("WATCHDOG_PROBE retry=1") : F("WATCHDOG_PROBE retry=0"));
+    Serial.flush();
+    for (;;) {}
+  }
+#endif
   const uint32_t us = micros();
   if (us - previousUs > lateLoopsUs) lateLoopsUs = us - previousUs;
   previousUs = us;

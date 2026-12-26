@@ -422,6 +422,108 @@ internal static class RecoveryTests
         }
     }
 
+    static void MainFlows(byte[] boot, string root)
+    {
+        string previous = Directory.GetCurrentDirectory();
+        TextReader previousInput = Console.In;
+        string previousRoot = Recovery.Root;
+        Func<string[]> previousPorts = Recovery.Ports;
+        Func<string, ILink> previousConnect = Recovery.Connect;
+        Directory.CreateDirectory(root);
+        Directory.SetCurrentDirectory(root);
+        try
+        {
+            foreach (string profile in new[] { "sketch", "listener" })
+            {
+                string build = Path.Combine("Build", profile);
+                Directory.CreateDirectory(build);
+                byte[] app = new byte[256];
+                app[0] = 0x0c;
+                app[1] = 0x94;
+                app[255] = profile == "sketch" ? (byte)1 : (byte)2;
+                File.WriteAllBytes(Path.Combine(build, "WindBridge05.ino.bin"), app);
+            }
+            Recovery.Root = Path.Combine(root, "backups");
+            Recovery.Ports = () => new[] { "COM12" };
+            SimulatedMega board = null;
+            int connectCalls = 0;
+            Recovery.Connect = port => {
+                Check(port == "COM12" && board != null, "Wrong test port");
+                ++connectCalls;
+                board.Reset();
+                return board;
+            };
+            Func<string, string, int> run = (profile, confirm) => {
+                Console.SetIn(new StringReader("COM12\n" + confirm + "\n"));
+                return Recovery.Main(new[] { "upload", profile });
+            };
+
+            board = Fixture(boot);
+            Console.SetIn(new StringReader("COM12\nBACKUP COM7\n"));
+            Check(Recovery.Main(new[] { "backup" }) == 2 && !Directory.Exists(Recovery.Root) &&
+                  connectCalls == 0,
+                "Cancelled standalone backup created files");
+            board = Fixture(boot);
+            Console.SetIn(new StringReader("COM12\nBACKUP COM12\n"));
+            Check(Recovery.Main(new[] { "backup" }) == 0, "Interactive standalone backup failed");
+            string original = Directory.GetDirectories(Recovery.Root, "Mega2560-*-original-COM12-*").Single();
+            Image originalImage = Image.Load(original);
+
+            board = Fixture(boot);
+            board.Flash[100] ^= 0xff;
+            board.Eeprom[4095] ^= 0xff;
+            int beforeCancelledRestore = connectCalls;
+            Console.SetIn(new StringReader(original + "\nCOM12\nRESTORE COM7\n"));
+            Check(Recovery.Main(new[] { "restore" }) == 2 &&
+                  Directory.GetDirectories(Recovery.Root, "Mega2560-*-before-restore-COM12-*").Length == 0 &&
+                  connectCalls == beforeCancelledRestore,
+                "Cancelled restore created a target backup");
+            Console.SetIn(new StringReader(original + "\nCOM12\nRESTORE COM12\n"));
+            Check(Recovery.Main(new[] { "restore" }) == 0, "Interactive restore failed");
+            Match(board, originalImage);
+
+            int beforeCancelledUpload = Directory.GetDirectories(Recovery.Root).Length;
+            int beforeCancelledUploadConnect = connectCalls;
+            board = Fixture(boot);
+            Check(run("sketch", "UPLOAD COM7") == 2 &&
+                  Directory.GetDirectories(Recovery.Root).Length == beforeCancelledUpload &&
+                  connectCalls == beforeCancelledUploadConnect,
+                "Cancellation created a backup or opened the board");
+            board = Fixture(boot);
+            Check(run("sketch", "UPLOAD COM12") == 0, "Interactive upload failed");
+            board = Fixture(boot);
+            board.AfterFirstFlashWrite = LostReply;
+            Check(run("listener", "UPLOAD COM12") == 3, "Interactive recovery result lost");
+            board = Fixture(boot);
+            board.AfterFirstFlashWrite = () => { board.Disconnected = true; LostReply(); };
+            Check(run("sketch", "UPLOAD COM12") == 4, "Interactive recovery refusal lost");
+            board = Fixture(boot);
+            board.LoseLeaveReply = true;
+            Check(run("listener", "UPLOAD COM12") == 5, "Interactive restart warning lost");
+            board = Fixture(boot);
+            board.UnstableEeprom = true;
+            Check(run("sketch", "UPLOAD COM12") == 1 && board.FlashWrites == 0,
+                "Interactive backup failure allowed a write");
+
+            string[] folders = Directory.GetDirectories(Recovery.Root, "Mega2560-*-before-upload-COM12-*");
+            Check(folders.Length == 5, "Unexpected dated backup count");
+            foreach (string folder in folders)
+            {
+                string log = File.ReadAllText(Path.Combine(folder, "operation.log"));
+                Check(log.Contains("BEGIN upload") && log.Contains("port=COM12") &&
+                      log.Contains("END exit="), "Interactive operation log is incomplete");
+            }
+        }
+        finally
+        {
+            Console.SetIn(previousInput);
+            Recovery.Root = previousRoot;
+            Recovery.Ports = previousPorts;
+            Recovery.Connect = previousConnect;
+            Directory.SetCurrentDirectory(previous);
+        }
+    }
+
     public static void Main(string[] args)
     {
         byte[] boot = File.ReadAllBytes(args[0]);
@@ -434,6 +536,8 @@ internal static class RecoveryTests
         Rollback(boot, Path.Combine(Path.GetDirectoryName(args[0]), "rollback"));
         OperationLogs(boot, Path.Combine(Path.GetDirectoryName(args[0]), "operation logs"));
         LogFailures(boot, Path.Combine(Path.GetDirectoryName(args[0]), "storage failures"));
+        MainFlows(boot, Path.Combine(Path.GetDirectoryName(args[0]), "main flows"));
+        Console.WriteLine("Verified interactive port confirmation, dated folders and upload result routing.");
         Console.WriteLine("Verified operation logs for backups, uploads, restarts and recovery outcomes.");
         Console.WriteLine("Verified preflight refusals, single rollback, and recovery failure handling.");
         Console.WriteLine("Mega frame, backup, flash and EEPROM round trips and refusal tests passed.");

@@ -1,6 +1,7 @@
 // Exercise the complete sketch. No device is connected.
 #include <iostream>
 #include <fstream>
+#include <cstring>
 #ifdef _MSC_VER
 #pragma warning(push)
 #pragma warning(disable : 4127)
@@ -53,6 +54,19 @@ void run(uint32_t ms) {
 #if BW_PANEL
 void inject(HardwareSerial &uart, const std::string &s) {
   for (char c : s) { uart.inject(uint8_t(c)); run(2); }
+}
+
+void injectNoise(HardwareSerial &uart, uint32_t count) {
+  uint32_t state = 0x18a5c0deu;
+  while (count--) {
+    state = state * 1103515245u + 12345u;
+    uint8_t byte = uint8_t(state >> 24);
+    if (count % 991 == 0) byte = '$';
+    else if (count % 983 == 0) byte = '\r';
+    else if (count % 977 == 0) byte = '\n';
+    uart.inject(byte);
+    run(2);
+  }
 }
 
 bool contains(int row, const char *str) {
@@ -145,6 +159,14 @@ void simulate() {
   inject(Serial3, windLine);
   run(400);
   assert(contains(2,"65.5"));
+  const auto before = listener.stats();
+  const auto navBefore = navigator.stats();
+  injectNoise(Serial3, 50000);
+  assert(listener.stats().apparent >= before.apparent &&
+         listener.stats().malformed >= before.malformed &&
+         navigator.stats().bad >= navBefore.bad);
+  inject(Serial3, rmc + windLine);
+  assert(wind.poll(millis()).valid && navigator.poll(millis()).rmc);
   if (BW_TX3) {
     Serial3.pending = 6000000;
     run(600);
@@ -161,6 +183,12 @@ void simulate() {
   inject(Serial, "SAVE\n");
   run(200);
   assert(!running && Serial.written.find("VERIFIED") != std::string::npos);
+  boot(true);
+  uint8_t before[sizeof(storage.bytes)];
+  std::memcpy(before, storage.bytes, sizeof(before));
+  injectNoise(Serial, 50000);
+  run(2100);
+  assert(std::memcmp(before, storage.bytes, sizeof(before)) == 0);
   idlePanel();
   boot();
   assert(running && Serial3.baud && model::started == 1 && settings.tauMs == 1000);

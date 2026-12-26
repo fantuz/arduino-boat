@@ -2,7 +2,7 @@
 
 [Preview all four pages on a PC](lcd05.md) with the virtual encoder, local log replay and optional receive-only serial input.
 
-[Sketch](../examples/WindBridge05/WindBridge05.ino) · [Configuration](../examples/WindBridge05/Profile.h) · [Wire by signal](wiring05.md) · [Print 12 sheets](wiring05/windbridge05.pdf) · [Check before power](wiring05/checklist.png)
+[Sketch](../examples/WindBridge05/WindBridge05.ino) · [Configuration](../examples/WindBridge05/Profile.h) · [Wire by signal](wiring05.md) · [Print 12 sheets](wiring05/windbridge05.pdf) · [Check before power](wiring05/checklist.png) · [Bench acceptance record](bench05.md)
 
 Use a spare Mega 2560. Leave the existing box intact. Before connecting USB, **remove the D22 jumper**, disconnect the old talker from D16 and remove the old RS-485 leads from D18/D19. The v0.5 TFT drives D22. Keeping the old jumper can short a display output to ground. Review the [migration table](wiring05.md#move-from-v04-with-power-off) with all supplies off.
 

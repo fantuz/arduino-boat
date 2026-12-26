@@ -58,6 +58,21 @@ if ($LASTEXITCODE -ne 1 -or !($log -match 'Unrecognized bootloader') -or $log -m
 }
 Write-Host 'Windows recovery check validated the hashes and refused a nonstock bootloader.'
 
+# Fail clearly before invoking AVR-GCC from paths its specs and plug-ins cannot
+# parse reliably. The normal test root above contains a supported space.
+$badParent = New-Item -ItemType Directory -Path (Join-Path $temp ("unsupported-paths-" + [Guid]::NewGuid().ToString('N')))
+$badLeaves = @('WB05!bad','WB05%bad','WB05&bad','WB05-café',('W' * 110))
+foreach ($leaf in $badLeaves) {
+    $badRoot = New-Item -ItemType Directory -Path (Join-Path $badParent.FullName $leaf)
+    Copy-Item -LiteralPath "$root\Compile.cmd" -Destination $badRoot.FullName
+    $log = & "$($badRoot.FullName)\Compile.cmd" sketch 2>&1
+    if ($LASTEXITCODE -ne 1 -or !($log -match 'Unsupported kit folder path') -or
+        $log -match 'arduino-cli|Extract the complete ZIP') {
+        throw "Unsupported path did not stop before compilation: $($badRoot.FullName) $log"
+    }
+}
+Write-Host 'Portable compiler rejected unsupported Windows paths before starting AVR-GCC.'
+
 $saved = @{}
 try {
     foreach ($name in 'HTTP_PROXY','HTTPS_PROXY','ARDUINO_NETWORK_PROXY','NO_PROXY') {
@@ -125,7 +140,53 @@ try {
         throw 'Failed rebuild did not prevent upload'
     }
     Write-Host 'Failed rebuild prevented upload of a stale HEX.'
+
+    # Exercise the real batch result routing with an inert .NET replacement.
+    # It cannot enumerate or open a serial port.
+    $mockSource = @'
+using System;
+internal static class MockRecovery {
+    public static int Main() {
+        int code;
+        if (!Int32.TryParse(Environment.GetEnvironmentVariable("WB_MOCK_EXIT"), out code)) return 99;
+        Console.WriteLine("MOCK RECOVERY EXIT " + code);
+        return code;
+    }
+}
+'@
+    $mockCs = "$root\MockRecovery.cs"
+    $mockExe = "$root\MockRecovery.exe"
+    Set-Content -LiteralPath $mockCs -Value $mockSource -Encoding ascii
+    $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+    & $csc /nologo /warnaserror+ /checked+ /target:exe "/out:$mockExe" $mockCs
+    if ($LASTEXITCODE) { throw 'Could not build the inert recovery result fixture' }
+    Copy-Item -LiteralPath $mockExe -Destination "$root\Windows\Recovery\MegaRecovery.exe" -Force
+    Set-Content -LiteralPath "$root\Compile.cmd" -Value "@echo off`r`nexit /b 0" -Encoding ascii
+    $results = @{
+        0 = 'MOCK RECOVERY EXIT 0'
+        1 = 'Upload stopped. See the messages above'
+        2 = 'Cancelled. No physical upload was started.'
+        3 = 'previous firmware and EEPROM were verified after recovery'
+        4 = 'Recovery unconfirmed. Do not retry the upload.'
+        5 = 'Upload verified, restart unconfirmed.'
+    }
+    foreach ($code in $results.Keys) {
+        $env:WB_MOCK_EXIT = [string]$code
+        $log = & "$root\Upload.cmd" sketch 2>&1
+        if ($LASTEXITCODE -ne $code -or !($log -match [regex]::Escape($results[$code])) -or
+            !($log -match "MOCK RECOVERY EXIT $code") -or $log -match 'All serial ports|Private backup:') {
+            throw "Upload.cmd lost recovery result $code or accessed hardware: $log"
+        }
+    }
+    $env:WB_MOCK_EXIT = '99'
+    $log = & "$root\Upload.cmd" sketch 2>&1
+    if ($LASTEXITCODE -ne 1 -or !($log -match 'Upload stopped. See the messages above') -or
+        !($log -match 'MOCK RECOVERY EXIT 99') -or $log -match 'All serial ports|Private backup:') {
+        throw "Upload.cmd did not fail closed for an unknown recovery result: $log"
+    }
+    Write-Host 'Upload.cmd preserved recovery result codes 0 through 5 and failed closed on an unknown code.'
 } finally {
+    Remove-Item Env:WB_MOCK_EXIT -ErrorAction SilentlyContinue
     foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
 }
 exit 0

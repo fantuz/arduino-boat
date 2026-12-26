@@ -44,7 +44,8 @@ def main():
         binary = temp / "RecoveryTests.exe"
         compiler = (Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework/v4.0.30319/csc.exe"
                     if os.name == "nt" else "mcs")
-        subprocess.run([compiler, "-nologo", "-main:RecoveryTests", "-out:" + str(binary),
+        subprocess.run([compiler, "-nologo", "-warnaserror+", "-checked+",
+                        "-main:RecoveryTests", "-out:" + str(binary),
                         sources / "Mega.cs", sources / "Recovery.cs",
                         tests / "SimulatedMega.cs", tests / "RecoveryTests.cs"], check=True)
         runtime = [] if os.name == "nt" else ["mono"]

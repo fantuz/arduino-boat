@@ -16,7 +16,7 @@ For offline use, extract the whole ZIP and open `WindBridge05-simulator.html`. K
 
 **To upload by USB**, read `Arduino/START.html` or the [offline upload guide](docs/lcd05.md#upload-to-the-mega-2560-by-usb). Try `.\Upload.cmd test` without a board first. A real upload replaces the running sketch. Use a spare Mega and keep the original box disconnected until identified and preserved. The kit includes AVRDUDE and signed Arduino, Genuino and WCH CH340/CH341 driver packages. Installing a missing driver may require administrator approval.
 
-[Download v0.5 branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.5.zip) · [Setup and tests](docs/windbridge05.md) · [Wiring guide](docs/wiring05.md) · [12-page wiring PDF](docs/wiring05/windbridge05.pdf) · [Pre-power checklist](docs/wiring05/checklist.png)
+[Download v0.5 branch](https://github.com/fantuz/arduino-boat/archive/refs/heads/feature/windbridge-v0.5.zip) · [Setup and tests](docs/windbridge05.md) · [Bench acceptance record](docs/bench05.md) · [Wiring guide](docs/wiring05.md) · [12-page wiring PDF](docs/wiring05/windbridge05.pdf) · [Pre-power checklist](docs/wiring05/checklist.png)
 
 **Power off before moving from v0.4. Remove the D22 strap and the old D16 talker. Disconnect the sensor adapter from D18/D19.** The panel uses D22 for LCD data and D16 for RS-485 TX. Follow the current encoder drawing. Check the shield and level conversion first. Keep the original unit intact.
 

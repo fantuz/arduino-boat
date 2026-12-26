@@ -1,8 +1,11 @@
-# WindBridge integration plan
+# Legacy WindBridge integration plan
 
-For WindBridge04 use the [v0.4 settings and drawings](wiring04.md), including [receive-only capture](wiring04/listener.png) and [transmission to a separate input](wiring04/talker.png). The settings below apply to the earlier WindBridge.
+> **Scope**
+> This page describes the earlier `examples/WindBridge` firmware and its TX2-era wiring. It is retained for source comparison and old installations. For the Mega colour panel, use the [WindBridge05 guide](windbridge05.md), [v0.5 wiring](wiring05.md) and [v0.5 bench record](bench05.md). In v0.5, Serial2 uses D16 and D17 for the wind sensors, while Serial3 uses D15 for NMEA 0183 input and optional D14 for output.
 
-The new Mega 2560 bridge has two jobs. It can replace the wind sentence that a separate Arduino box once read, or observe the old instrument to find out exactly what that box received. **Identify the front-panel model and connector before using any wire colour.**
+For WindBridge04 use the [v0.4 settings and drawings](wiring04.md), including [receive-only capture](wiring04/listener.png) and [transmission to a separate input](wiring04/talker.png). The settings below apply only to the earlier WindBridge.
+
+The earlier Mega 2560 bridge has two jobs. It can replace the wind sentence that a separate Arduino box once read, or observe the old instrument to find out exactly what that box received. **Identify the front-panel model and connector before using any wire colour.**
 
 | Goal | Source setting | USB setting | TX2 |
 | --- | --- | --- | --- |

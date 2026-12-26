@@ -13,6 +13,21 @@ ENTRY = "WindBridge05-simulator.html"
 PDF = "wiring05/windbridge05.pdf"
 
 
+def offline_bench(markdown_text):
+    """Retarget the source record to files that exist inside the archive."""
+    targets = {
+        "windbridge05.md": "START.html",
+        "wiring05.md": "../wiring05.html",
+        "wiring05/windbridge05.pdf": "../wiring05/windbridge05.pdf",
+        "wiring05/checklist.png": "../wiring05/checklist.png",
+        "firmware-recovery.md": "START.html#backup",
+        "../examples/WindBridge05/Pins.h": "WindBridge05/Pins.h",
+    }
+    for source, target in targets.items():
+        markdown_text = markdown_text.replace(f"]({source})", f"]({target})")
+    return markdown_text
+
+
 def offline_page(page):
     # Only change the page markup. Keep the tested firmware, scripts and revision.
     markup, separator, scripts = page.partition("<script>")
@@ -55,6 +70,8 @@ def package(docs, output, cache, fetch):
         for name in ["lcd05.png", *images, PDF, *drawings]:
             archive.write(docs / name, name)
         add_sketchbook(archive, libraries)
+        archive.writestr("Arduino/BENCH.md", offline_bench(
+            (docs / "bench05.md").read_text(encoding="utf-8")))
         add_windows(archive, cache, fetch)
     print(f"Packaged {output} with simulator, LCDs, wiring, sketchbook, Windows tools and USB drivers.")
 

@@ -46,6 +46,12 @@ def run(build):
     msvc = Path(cxx).stem.lower() in ("cl", "clang-cl")
     flags = (["/nologo", "/std:c++17", "/O2", "/EHsc", "/W4", "/WX", "/UNDEBUG"]
              if msvc else ["-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-UNDEBUG"])
+    if os.environ.get("BOAT_SANITIZE"):
+        if msvc:
+            raise SystemExit("BOAT_SANITIZE requires Clang or GCC")
+        flags = ["-std=c++17", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-UNDEBUG",
+                 "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                 "-fno-omit-frame-pointer"]
     base = [cxx, *flags, *(("/I" if msvc else "-I") + str(p / "src")
                            for p in (ROOT, SKETCH))]
 

@@ -2,6 +2,8 @@
 import argparse
 import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import tempfile
 
@@ -19,6 +21,7 @@ CASES = {
     "service": f"BW_SOURCE=Digital {EEPROM} BW_SERVICE=1",
     "direct": f"BW_SOURCE=Digital BW_TX3=1 BW_DE_PIN=Pins05::manualDE BW_SERVICE_PIN=1 BW_USB=Diagnostics {EEPROM} BW_WATCHDOG=1 BW_RESET_HANDOFF=1",
     "handoff": f"BW_SOURCE=Analog BW_TX3=1 BW_USB=Diagnostics {EEPROM} BW_WATCHDOG=1 BW_RESET_HANDOFF=2",
+    "watchdogProbe": "BW_WATCHDOG=1 BW_RESET_HANDOFF=1 BW_TEST_WATCHDOG_STALL=1",
 }
 REJECT = {
     "BW_TX2=1": "Remove BW_TX2",
@@ -29,7 +32,15 @@ REJECT = {
     "BW_SOURCE=Digital BW_USB=Capture": "Capture needs",
     "BW_EEPROM_BASE=4033": "Reserve two adjacent",
     "BW_WATCHDOG=1": "Set BW_RESET_HANDOFF",
+    "BW_TEST_WATCHDOG_STALL=1": "Watchdog stall probe requires",
+    "BW_WATCHDOG=1 BW_RESET_HANDOFF=1 BW_TEST_WATCHDOG_STALL=1 BW_PANEL=1":
+        "Watchdog stall probe requires bare USB Diagnostics Demo",
 }
+
+# The AVR compiler and packaged libraries are pinned. Keep at least half of
+# the Mega SRAM free for the stack, heap and library run-time allocations.
+MAX_FLASH = 110000
+MAX_STATIC_RAM = 4096
 
 
 def check_sources(kit):
@@ -62,6 +73,37 @@ def check_includes(kit, output):
             raise SystemExit(f"Combined build did not include the packaged library: {folder}\n" +
                              "\n".join(s for s in output.splitlines() if "Using library" in s))
     print("Verified all seven library include paths in the extracted kit.")
+
+
+def check_watchdog_layout(build):
+    """Verify the AVR-only early reset hook survived linking in the pinned core."""
+    objdump = shutil.which("avr-objdump")
+    if not objdump:
+        roots = []
+        if os.environ.get("ARDUINO_DIRECTORIES_DATA"):
+            roots.append(Path(os.environ["ARDUINO_DIRECTORIES_DATA"]))
+        roots.append(Path.home() / ".arduino15")
+        candidates = [tool for root in roots for tool in
+                      root.glob("packages/arduino/tools/avr-gcc/*/bin/avr-objdump")]
+        if candidates:
+            objdump = str(sorted(candidates)[-1])
+    if not objdump:
+        raise SystemExit("Could not find the AVR object inspector used by the compiler")
+    elf = build / "WindBridge05.ino.elf"
+    if not elf.is_file():
+        raise SystemExit("Missing linked ELF for watchdog layout inspection")
+    headers = subprocess.run([objdump, "-h", str(elf)], check=True,
+                             stdout=subprocess.PIPE, text=True).stdout
+    symbols = subprocess.run([objdump, "-t", str(elf)], check=True,
+                             stdout=subprocess.PIPE, text=True).stdout
+    noinit = re.search(r"^\s*\d+\s+\.noinit\s+([0-9a-fA-F]+)", headers, re.M)
+    capture = re.search(r"^([0-9a-fA-F]+)\s+.*captureReset", symbols, re.M)
+    main = re.search(r"^([0-9a-fA-F]+)\s+.*\bmain$", symbols, re.M)
+    if (not noinit or int(noinit.group(1), 16) == 0 or not capture or not main or
+            int(capture.group(1), 16) >= int(main.group(1), 16) or
+            "retained" not in symbols or "resetFlags" not in symbols):
+        raise SystemExit("AVR watchdog .init3/.noinit layout was not preserved in the linked ELF")
+    print("Verified the watchdog reset hook precedes main and retained state is in .noinit.")
 
 
 def main():
@@ -109,6 +151,7 @@ def main():
             sketchbook = Path(d) / "sketchbook"
             sketchbook.mkdir()
             env["ARDUINO_DIRECTORIES_USER"] = str(sketchbook)
+        images = {}
         for label, options in cases.items():
             print("Building", label, flush=True)
             result = compile_sketch(Path(d) / label, options)
@@ -116,9 +159,31 @@ def main():
                 raise SystemExit(result.stdout)
             if kit and label == "can16":
                 check_includes(kit, result.stdout)
+            flash = re.search(r"Sketch uses (\d+) bytes", result.stdout)
+            ram = re.search(r"Global variables use (\d+) bytes", result.stdout)
+            if not flash or not ram:
+                raise SystemExit("Could not read AVR flash and SRAM usage for " + label)
+            if int(flash.group(1)) > MAX_FLASH or int(ram.group(1)) > MAX_STATIC_RAM:
+                raise SystemExit(f"{label} exceeds the release budget. "
+                                 f"Flash {flash.group(1)}/{MAX_FLASH}, "
+                                 f"static SRAM {ram.group(1)}/{MAX_STATIC_RAM}")
+            image = Path(d) / label / "WindBridge05.ino.hex"
+            if not image.is_file():
+                raise SystemExit("Missing compiled HEX for " + label)
+            images[label] = image.read_bytes()
+            if label == "direct":
+                check_watchdog_layout(Path(d) / label)
             for line in result.stdout.splitlines():
                 if "warning:" in line or line.startswith(("Sketch uses", "Global variables")):
                     print(line)
+        if "can16" in cases:
+            repeated = compile_sketch(Path(d) / "can16-repeat", cases["can16"])
+            if repeated.returncode:
+                raise SystemExit(repeated.stdout)
+            repeat_image = Path(d) / "can16-repeat" / "WindBridge05.ino.hex"
+            if repeat_image.read_bytes() != images["can16"]:
+                raise SystemExit("The panel, CAN and watchdog HEX differs across build paths")
+            print("Verified AVR release budgets and reproducible panel, CAN and watchdog HEX.")
         for i, (options, expected) in enumerate(reject.items()):
             result = compile_sketch(Path(d) / ("rejected" + str(i)), options)
             if not result.returncode or expected not in result.stdout:

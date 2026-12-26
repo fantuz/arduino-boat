@@ -21,7 +21,7 @@ aside{background:#fff2d8;border-left:4px solid #b34d12;padding:.9em 1.1em}
 </style>
 </head>
 <body><main>
-<nav><a href="../WindBridge05-simulator.html">Simulator</a><a href="../wiring05.html">Wiring guide</a><a href="../wiring05/windbridge05.pdf">12 wiring sheets</a><a href="#backup">Backup and restore</a><a href="#upload">USB upload</a><a href="#drivers">USB drivers</a></nav>
+<nav><a href="../WindBridge05-simulator.html">Simulator</a><a href="../wiring05.html">Wiring guide</a><a href="../wiring05/windbridge05.pdf">12 wiring sheets</a><a href="BENCH.md">Bench record</a><a href="#backup">Backup and restore</a><a href="#upload">USB upload</a><a href="#drivers">USB drivers</a></nav>
 <h1>Build and upload WindBridge v0.5 offline</h1>
 <p>Use the included Windows compiler to build the <strong>Mega 2560</strong> firmware. No Arduino installation, internet connection, administrator privileges or connected board are required.</p>
 <h2>Compile on Windows</h2>
@@ -88,7 +88,7 @@ aside{background:#fff2d8;border-left:4px solid #b34d12;padding:.9em 1.1em}
 </ul>
 <p>Installing a driver changes Windows and may require administrator approval. Some managed PCs restrict command scripts, Windows PowerShell, USB access or older signed drivers. Test the actual PC and spare board offline before departure.</p>
 <h2>If the build fails</h2>
-<p>The tools target Windows 10 and 11 PCs that can run 32-bit Windows programs and command scripts. Recovery uses the Windows .NET Framework 4.x runtime. A managed PC may restrict downloaded tools. Use an approved computer. If you see a path error, extract again to a shorter folder name using plain letters. If you move the kit, you can discard the generated <code>Build</code> folder and rebuild. Ignore old HEX files after a failed run. Save edits outside the kit before replacing it.</p>
+<p>The tools target Windows 10 and 11 PCs that can run 32-bit Windows programs and command scripts. Recovery uses the Windows .NET Framework 4.x runtime. A managed PC may restrict downloaded tools. The portable AVR compiler requires a path no longer than 100 characters using ASCII letters, digits, spaces, underscore, hyphen and period. If the launcher rejects the location, move the whole extracted folder to <code>C:\WindBridge05</code>. If you move the kit, you can discard the generated <code>Build</code> folder and rebuild. Ignore old HEX files after a failed run. Save edits outside the kit before replacing it.</p>
 <p>The kit includes Arduino CLI 1.6.0, Arduino AVR Boards 1.8.8 for the Mega 2560, AVR GCC 7.3.0 and AVRDUDE 8.0-arduino.1. See <a href="../Windows/SOURCES.txt">tool sources, licenses and checksums</a> and the <code>Windows/Notices</code> and <code>Windows/Sources</code> folders.</p>
 <h2>Optional Arduino IDE or installed CLI</h2>
 <p>To use your own Arduino installation on Windows, macOS or Linux, prepare Arduino AVR Boards 1.8.8 in advance. The portable compiler works independently of that installation.</p>

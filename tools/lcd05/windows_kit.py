@@ -82,7 +82,8 @@ def add_recovery(archive):
             data = (HERE / "recovery" / name).read_text(encoding="utf-8").encode("utf-8")
             (Path(folder) / name).write_bytes(data)
             archive.writestr(prefix + name, data)
-        subprocess.run([*compiler, "-nologo", "-target:exe", "-platform:anycpu",
+        subprocess.run([*compiler, "-nologo", "-warnaserror+", "-checked+",
+                        "-target:exe", "-platform:anycpu",
                         "-optimize+", "-out:" + program, *sources], cwd=folder, check=True)
         binary = (Path(folder) / program).read_bytes()
     archive.writestr(prefix + program, binary)

@@ -39,7 +39,9 @@ For 8N1 the wire time in milliseconds is `10000 × bytes / baud`. The 26-byte sa
 
 These are repeatable software results under stated timing assumptions. The model does not measure AVR execution time, real interrupts, serial overrun, USB buffering, electrical polarity, sensor response times or receiver acceptance. See [other implementations](../docs/reference-projects.md) for source-level comparisons.
 
-## Hardware acceptance plan
+## Legacy WindBridge hardware acceptance plan
+
+This section belongs to the earlier WindBridge timing model. For the Mega colour panel and its D16/D17 sensor bus, D15 receiver and optional D14 output, use the [v0.5 bench acceptance record](../docs/bench05.md) with the [v0.5 wiring sheets](../docs/wiring05.md). Do not carry pin assignments from the [legacy integration page](../docs/integration.md) into v0.5.
 
 1. **Bench only.** Use the [integration routes](../docs/integration.md). Confirm a dedicated 0183 interface for each direction and check the measured logic levels before connecting a Mega. Commission each sensor in the original sketch. Test fixed angles and at least two speeds against a reference.
 2. **Start at 2 Hz.** Select `BOAT_USB Diagnostics`. Every second a different page prints at 115200. Record `loopUs` (maximum interval between loop entries), `ageMs` (maximum valid age at formatting), `maxMs` (maximum acquisition time), `skewMs`, `acqMiss`, `lateMs`, `missed`, `txDrop` and `usbDrop`. The LED latches on invalid configuration or software queue drops. The board cannot count every possible hardware or host-side loss.

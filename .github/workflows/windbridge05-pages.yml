@@ -5,12 +5,15 @@ on:
     branches: ['feature/windbridge-v0.5']
     paths:
       - 'examples/WindBridge05/**'
+      - 'examples/WindBridge04/**'
       - 'library.properties'
       - 'src/**'
       - 'tools/lcd05/**'
       - '!tools/lcd05/firmware.js'
-      - 'tests/v05/**'
-      - 'tests/run.py'
+      - 'tests/**'
+      - 'docs/v04/**'
+      - 'docs/bench05.md'
+      - 'tools/simulate.py'
       - 'tools/panel05.py'
       - 'docs/pins05.py'
       - 'docs/render_bridge05.py'
@@ -43,10 +46,26 @@ jobs:
           node-version: '24'
           package-manager-cache: false
 
+      - name: Exercise the shared protocols and inherited safety modules
+        env:
+          CXX: clang++
+        run: |
+          python3 -B tests/run.py
+          python3 -B tests/v04/run.py
+          python3 -B docs/v04/test_design.py
+
       - name: Exercise the sketch and pin assignments on a virtual Mega
         env:
           # Use Clang for both the host checks and the WebAssembly build.
           CXX: clang++
+        run: python3 -B tests/v05/run.py
+
+      - name: Check the v0.5 host model with address and undefined-behavior sanitizers
+        env:
+          CXX: clang++
+          BOAT_SANITIZE: '1'
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
         run: python3 -B tests/v05/run.py
 
       - name: Compile the Mega sketch for WebAssembly and package the LCD
@@ -80,6 +99,7 @@ jobs:
           snapshot="$RUNNER_TEMP/snapshot"
           mkdir -p "$snapshot/docs" "$snapshot/tools/lcd05"
           cp tools/lcd05/firmware.js "$snapshot/tools/lcd05/"
+          cp docs/bench05.md "$snapshot/docs/"
           cp "$site/index.html" "$snapshot/docs/WindBridge05-simulator.html"
           cp -R "$site/lcd05.png" "$site/lcd05" "$snapshot/docs/"
 
@@ -223,7 +243,8 @@ jobs:
           # over newer sketch, simulator, wiring, test or workflow changes.
           if ! git merge-base --is-ancestor "$GITHUB_SHA" HEAD ||
              ! git diff --quiet "$GITHUB_SHA" HEAD -- examples/WindBridge05 src library.properties \
-               tools/lcd05 ':(exclude)tools/lcd05/firmware.js' tests/v05 tests/run.py tools/panel05.py \
+               examples/WindBridge04 tools/lcd05 ':(exclude)tools/lcd05/firmware.js' tests \
+               tools/panel05.py tools/simulate.py docs/v04 docs/bench05.md \
                docs/pins05.py docs/render_bridge05.py docs/render_bridge.py docs/render_wiring.py \
                docs/wiring05.md.in docs/wiring05-requirements.txt \
                .github/workflows/windbridge05-pages.yml; then

@@ -185,6 +185,35 @@ void waypoint() {
   feed(nav, wire(rmc), 3011);
   assert(!d.waypoint && !d.vmg);
 }
+
+void deterministicNoise() {
+  Nav nav;
+  uint32_t state = 0x57a1d05u;
+  uint32_t now = UINT32_MAX - 5000;
+  Boat05::NavStats previous{};
+  for (uint32_t i = 0; i < 250000; ++i) {
+    state = state * 1664525u + 1013904223u;
+    char byte = char((state >> 24) & 0x7f);
+    if (i % 997 == 0) byte = '$';
+    else if (i % 991 == 0) byte = '\r';
+    else if (i % 983 == 0) byte = '\n';
+    nav.feed(byte, now);
+    if ((i & 7) == 0) ++now;
+    if (i % 4096 == 0) {
+      const auto &d = nav.poll(now);
+      const auto &s = nav.stats();
+      assert(s.rmc >= previous.rmc && s.gga >= previous.gga &&
+             s.depth >= previous.depth && s.invalid >= previous.invalid && s.bad >= previous.bad);
+      assert(!d.rmc || ((!d.sog || (d.knots >= 0 && d.knots < 1000)) &&
+                        (!d.cog || (d.courseDeg >= 0 && d.courseDeg < 360))));
+      assert(!d.gga || (d.fix >= 1 && d.fix <= 8 && d.sats <= 99));
+      assert(!d.depth || (d.depthM >= 0 && d.depthM <= 12000));
+      previous = s;
+    }
+  }
+  assert(feed(nav, wire(rmc), now));
+  assert(nav.poll(now).rmc && nav.stats().rmc >= 1);
+}
 }  // namespace
 
 int main() {
@@ -193,5 +222,6 @@ int main() {
   depthAndAltitude();
   faults();
   waypoint();
+  deterministicNoise();
   std::cout << "Navigation receiver, VTG, waypoint projection and expiry passed\n";
 }
