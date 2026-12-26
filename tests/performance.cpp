@@ -177,7 +177,7 @@ void fixture(const std::string &data) {
   std::cout << "Simulator replay and fault checks passed\n";
 }
 
-void demo() {
+[[maybe_unused]] void demo() {
   resetBoard();
   model::now = 0;
   setup();
@@ -191,7 +191,7 @@ void demo() {
   std::cout << "USB demo, north crossing and expiry passed\n";
 }
 
-void diagnosticPages() {
+[[maybe_unused]] void diagnosticPages() {
   resetBoard();
   Modbus bus;
   for (uint32_t ms = 0; ms <= 10000; ms += 3) {
