@@ -58,6 +58,10 @@ async function checkDownloads(page, width) {
   const sheets = ["ports","lcd","controls","motion","digital","analog","manual",
     "manual-analog","nmea","can","bench","checklist"];
   // Check link actionability without navigating away or downloading from the network.
+  const project = page.locator('header a#projectSource[target="_blank"][rel~="noopener"]');
+  await project.click({trial:true});
+  assert.match(await project.innerText(), /GitHub/);
+  assert.equal(await project.getAttribute("href"), "https://github.com/fantuz/arduino-boat");
   const pdf = page.locator('a#wiringPdf[target="_blank"][rel~="noopener"]');
   const offline = page.locator("a#offlineZip[download]");
   await pdf.click({trial:true});
