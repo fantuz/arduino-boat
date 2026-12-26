@@ -99,7 +99,7 @@ python -B docs/v04/test_design.py
 python -B tests/run.py
 ```
 
-The [build matrix](../tests/v05/compile.py) uses illustrative identities and EEPROM offsets only for compilation. Optional CAN cases require the pinned libraries. Arduino CLI 1.6.0, AVR core 1.8.8 and UTFT 2.83 compiled twelve configurations. Nine invalid combinations failed with the expected diagnostics.
+The [build matrix](../tests/v05/compile.py) uses illustrative identities and EEPROM offsets only for compilation. Optional CAN cases require the pinned libraries. Arduino CLI 1.6.0, AVR core 1.8.8 and UTFT 2.83 compile thirteen configurations, including the guarded watchdog probe. Eleven invalid combinations fail with the expected diagnostics.
 
 | Build | Flash bytes | Static SRAM bytes |
 | --- | ---: | ---: |
