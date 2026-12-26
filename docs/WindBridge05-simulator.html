@@ -32,8 +32,8 @@ header{background:#fff;border-bottom:1px solid var(--line)}
 .buttons button{min-height:40px}
 .resources,.wiringLinks{display:flex;align-items:center;gap:22px}
 .resources{margin-left:24px;padding-left:24px;border-left:1px solid var(--line)}
-.resources a,.resources button,.wiringLinks a{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:40px;text-decoration:none;color:var(--blue);font-weight:600;white-space:nowrap}
-.resources a:hover,.resources button:hover:not(:disabled),.wiringLinks a:hover{color:#063d80;text-decoration:underline;text-underline-offset:3px}
+.buttons a,.resources a,.resources button,.wiringLinks a{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:40px;text-decoration:none;color:var(--blue);font-weight:600;white-space:nowrap}
+.buttons a:hover,.resources a:hover,.resources button:hover:not(:disabled),.wiringLinks a:hover{color:#063d80;text-decoration:underline;text-underline-offset:3px}
 .resourceAction{padding:0 14px;background:#e9f2ff;border-radius:9px}
 .resources .resourceAction:hover,.wiringLinks .resourceAction:hover{background:#dbeaff;text-decoration:none}
 main{padding:clamp(20px,3.5vh,44px) 0 20px}
@@ -209,12 +209,13 @@ kbd{display:inline-block;font:13px var(--mono);background:#eff3f6;border:1px sol
  .wiringLinks{justify-content:space-around}
 }
 @media(max-width:370px){
+ .buttons{gap:6px}.buttons a{font-size:13px}
  #wiringOpen svg,#wiringPdf svg{display:none}
  .resources .resourceAction{padding:0 6px}
 }
 
 </style>
-<meta name="windbridge-revision" content="43ea7318527ef05bcc75001694ef9e9a615aa905">
+<meta name="windbridge-revision" content="56c88f744fe21c62041ccf722102c0b5092d34f1">
 </head>
 <body>
 <svg width="0" height="0" class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -246,6 +247,7 @@ kbd{display:inline-block;font:13px var(--mono);background:#eff3f6;border:1px sol
  <div class="container top">
   <div class="brand"><svg><use href="#logo"/></svg>WindBridge<span>LCD simulator</span></div>
   <div class="buttons">
+   <a id="projectSource" href="https://github.com/fantuz/arduino-boat" target="_blank" rel="noopener" aria-label="GitHub repository for WindBridge (opens in a new tab)">GitHub ↗</a>
    <button id="help" title="Controls and simulator details" aria-label="Controls and simulator details"><svg><use href="#keyboard"/></svg><span>Controls</span></button>
    <button id="reset" title="Restart the virtual Mega" aria-label="Reset simulator"><svg><use href="#resetIcon"/></svg><span>Reset</span></button>
   </div>
