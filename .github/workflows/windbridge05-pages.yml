@@ -1,6 +1,11 @@
 name: WindBridge 0.5 simulator, wiring and Arduino kit
 
 on:
+  pull_request:
+    branches: ['feature/windbridge-v0.5']
+    paths:
+      - 'tools/lcd05/sitemap.xml'
+      - '.github/workflows/windbridge05-pages.yml'
   push:
     branches: ['feature/windbridge-v0.5']
     paths:
@@ -27,12 +32,12 @@ permissions: {}
 
 # Finish an active deployment before publishing the newest pending revision.
 concurrency:
-  group: windbridge05-pages
+  group: windbridge05-pages${{ github.event_name == 'pull_request' && format('-pr-{0}', github.event.pull_request.number) || '' }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/feature/windbridge-v0.5' && !github.event.deleted
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/feature/windbridge-v0.5' && !github.event.deleted)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -181,6 +186,23 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+      - name: Stage and validate the public sitemap
+        run: |
+          cp tools/lcd05/sitemap.xml "$RUNNER_TEMP/site/sitemap.xml"
+          python3 - "$RUNNER_TEMP/site" <<'PY'
+          import sys
+          from pathlib import Path
+          from xml.etree import ElementTree
+          site = Path(sys.argv[1])
+          assert (site / "index.html").is_file()
+          ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+          root = ElementTree.parse(site / "sitemap.xml").getroot()
+          assert root.tag == ns + "urlset"
+          assert [loc.text for loc in root.findall(f"{ns}url/{ns}loc")] == [
+              "https://fantuz.github.io/arduino-boat/"
+          ]
+          PY
+
       - name: Upload the simulator, screenshots, wiring and both ZIPs to Pages
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
@@ -206,6 +228,7 @@ jobs:
         run: ./tests/v05/portable.ps1 "$env:RUNNER_TEMP\WindBridge05-offline.zip"
 
   deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/windbridge-v0.5'
     needs: [build, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
